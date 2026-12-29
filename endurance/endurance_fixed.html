@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101114" />
+    <title>Endurance</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101114;
+        --panel: #1a1c22;
+        --cell: #292c35;
+        --active: #f3f4f6;
+        --muted: #9297a3;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden !important;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        background: var(--bg);
+        color: #f5f6f8;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      .app {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: clamp(18px, 3vw, 48px);
+        padding: clamp(20px, 3vw, 48px);
+      }
+      .side {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+      .left {
+        align-items: flex-start;
+        justify-content: center;
+      }
+      .right {
+        align-items: flex-end;
+        justify-content: center;
+        text-align: right;
+      }
+      .brand {
+        font-size: clamp(23px, 2.5vw, 36px);
+        font-weight: 850;
+        letter-spacing: 0.02em;
+      }
+      .mode {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .metric-label {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .metric-value {
+        font-size: clamp(32px, 4vw, 52px);
+        font-weight: 850;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.12;
+        margin-top: 5px;
+      }
+      .score-value {
+        font-size: clamp(48px, 6vw, 80px);
+      }
+      .control {
+        border: 1px solid #353943;
+        color: #f5f6f8;
+        background: var(--panel);
+        border-radius: 999px;
+        padding: 12px 22px;
+        font: inherit;
+        font-weight: 700;
+        min-width: 150px;
+        touch-action: manipulation;
+        cursor: pointer;
+      }
+      .control:active {
+        background: #292c35;
+      }
+      .center {
+        width: min(52vw, 72vh, 620px);
+        flex: 0 0 min(52vw, 72vh, 620px);
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        gap: clamp(14px, 2vh, 22px);
+      }
+      .speed {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .speed-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .speed-rank {
+        font-size: clamp(13px, 1.3vw, 16px);
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .speed-number {
+        font-size: 13px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .speed-track {
+        width: 100%;
+        height: 13px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #292c35;
+        box-shadow: inset 0 1px 3px #0008;
+      }
+      .speed-fill {
+        height: 100%;
+        width: 0;
+        border-radius: inherit;
+        background: #f3f4f6;
+        transition: width 0.08s linear;
+      }
+      .board {
+        width: 100%;
+        aspect-ratio: 1/1;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: clamp(7px, 1.2vw, 13px);
+        touch-action: none;
+        user-select: none;
+      }
+      .cell {
+        min-width: 0;
+        min-height: 0;
+        border: 0;
+        border-radius: clamp(10px, 2vw, 18px);
+        background: var(--cell);
+        box-shadow: inset 0 1px 0 #ffffff09;
+        padding: 0;
+        outline: none;
+        touch-action: none;
+        transition:
+          background 0.07s ease,
+          transform 0.07s ease;
+      }
+      .cell.active {
+        background: var(--active);
+        box-shadow: 0 0 22px #ffffff20;
+      }
+      .cell:active {
+        transform: scale(0.965);
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        min-height: 16px;
+      }
+      .mobile-top,
+      .mobile-bottom {
+        display: none;
+      }
+      .app.shake {
+        animation: shake 0.22s ease-in-out;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-5px);
+        }
+        40% {
+          transform: translateX(5px);
+        }
+        60% {
+          transform: translateX(-3px);
+        }
+        80% {
+          transform: translateX(3px);
+        }
+      }
+      .app.paused .board {
+        opacity: 0.35;
+      }
+      @media (max-width: 800px) {
+        .app {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          align-items: stretch;
+          gap: 10px;
+          padding: max(12px, env(safe-area-inset-top))
+            max(12px, env(safe-area-inset-right))
+            max(12px, env(safe-area-inset-bottom))
+            max(12px, env(safe-area-inset-left));
+        }
+        .side {
+          display: none;
+        }
+        .mobile-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex: 0 0 auto;
+        }
+        .mobile-top .brand {
+          font-size: clamp(18px, 4vw, 24px);
+        }
+        .mobile-top .mode {
+          font-size: 10px;
+        }
+        .mobile-stats {
+          display: flex;
+          gap: 7px;
+        }
+        .mobile-stat {
+          background: var(--panel);
+          border-radius: 11px;
+          padding: 7px 9px;
+          min-width: 76px;
+        }
+        .mobile-stat .metric-label {
+          font-size: 9px;
+        }
+        .mobile-stat .metric-value {
+          font-size: clamp(18px, 5vw, 24px);
+          margin-top: 2px;
+        }
+        .center {
+          width: 100%;
+          flex: 1 1 auto;
+          min-height: 0;
+          gap: 10px;
+          justify-content: center;
+        }
+        .board {
+          width: min(100%, calc(100dvh - 180px), 620px);
+          align-self: center;
+          gap: clamp(6px, 1.5vw, 10px);
+        }
+        .speed {
+          max-width: 620px;
+          align-self: center;
+        }
+        .speed-track {
+          height: 10px;
+        }
+        .mobile-bottom {
+          display: flex;
+          justify-content: center;
+          flex: 0 0 auto;
+        }
+        .control {
+          padding: 9px 18px;
+        }
+      }
+      @media (max-height: 520px) and (max-width: 800px) {
+        .app {
+          gap: 5px;
+        }
+        .center {
+          gap: 5px;
+        }
+        .board {
+          width: min(100%, calc(100dvh - 112px), 500px);
+          gap: 5px;
+        }
+        .speed-track {
+          height: 7px;
+        }
+        .hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app" id="app">
+      <section class="side left">
+        <div>
+          <div class="brand">ENDURANCE</div>
+          <div class="mode">4 × 4 reaction grid</div>
+        </div>
+        <div>
+          <div class="metric-label">Время</div>
+          <div class="metric-value" id="time">00:30.00</div>
+        </div>
+        <button class="control" id="pause" type="button">Остановить</button>
+      </section>
+      <section class="center">
+        <div class="mobile-top">
+          <div>
+            <div class="brand">ENDURANCE</div>
+            <div class="mode">4 × 4 reaction grid</div>
+          </div>
+          <div class="mobile-stats">
+            <div class="mobile-stat">
+              <div class="metric-label">Время</div>
+              <div class="metric-value" id="mobileTime">00:30.00</div>
+            </div>
+            <div class="mobile-stat">
+              <div class="metric-label">Очки</div>
+              <div class="metric-value" id="mobileScore">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="speed">
+          <div class="speed-head">
+            <div class="speed-rank" id="rank">Дохляк</div>
+            <div class="speed-number"><span id="cps">0.0</span> кликов/сек</div>
+          </div>
+          <div class="speed-track">
+            <div class="speed-fill" id="speedFill"></div>
+          </div>
+        </div>
+        <div class="board" id="board" aria-label="Игровое поле 4 на 4"></div>
+        <div class="hint" id="hint">
+          Попади по светлым квадратам за 30 секунд
+        </div>
+        <div class="mobile-bottom">
+          <button class="control" id="mobilePause" type="button">
+            Остановить
+          </button>
+        </div>
+      </section>
+      <section class="side right">
+        <div>
+          <div class="metric-label">Очки</div>
+          <div class="metric-value score-value" id="score">0</div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const app = document.getElementById("app");
+        const board = document.getElementById("board");
+
+        const timeEl = document.getElementById("time");
+        const mobileTimeEl = document.getElementById("mobileTime");
+        const scoreEl = document.getElementById("score");
+        const mobileScoreEl = document.getElementById("mobileScore");
+
+        const hintEl = document.getElementById("hint");
+        const pauseBtn = document.getElementById("pause");
+        const mobilePauseBtn = document.getElementById("mobilePause");
+
+        const cpsEl = document.getElementById("cps");
+        const rankEl = document.getElementById("rank");
+        const speedFill = document.getElementById("speedFill");
+
+        const GAME_LENGTH = 30000;
+        const MAX_CPS = 12;
+
+        const ranks = [
+          { min: 0, label: "Дохляк" },
+          { min: 1, label: "Слабич" },
+          { min: 2, label: "Школьник" },
+          { min: 3, label: "Сильнейший среди слабых" },
+          { min: 4, label: "Ну ничего" },
+          { min: 5, label: "50/50" },
+          { min: 6, label: "Whaaat" },
+          { min: 7, label: "It's real?!?!?!?" },
+          { min: 8, label: "Unhuman" },
+          { min: 10, label: "Deity" },
+        ];
+
+        const cells = [];
+
+        let active = new Set();
+
+        let score = 0;
+        let startedAt = 0;
+        let elapsedBeforePause = 0;
+
+        let timerId = null;
+        let gameOver = false;
+        let paused = false;
+
+        let currentCps = 0;
+        let lastFrame = 0;
+        let lastTap = 0;
+        let tapIntervals = [];
+
+
+        // Создание игрового поля.
+        for (let i = 0; i < 16; i++) {
+          const cell = document.createElement("button");
+
+          cell.className = "cell";
+          cell.type = "button";
+          cell.dataset.index = i;
+          cell.setAttribute("aria-label", `Квадрат ${i + 1}`);
+
+          // Поддержка клавиатуры.
+          cell.addEventListener("click", (e) => {
+            if (e.detail === 0) {
+              tap(i);
+            }
+          });
+
+          board.appendChild(cell);
+          cells.push(cell);
+        }
+
+        function paint() {
+          cells.forEach((cell, index) => {
+            cell.classList.toggle("active", active.has(index));
+          });
+        }
+
+        function chooseInactive() {
+          const available = [];
+
+          for (let i = 0; i < 16; i++) {
+            if (!active.has(i)) {
+              available.push(i);
+            }
+          }
+
+          if (available.length === 0) return null;
+
+          return available[Math.floor(Math.random() * available.length)];
+        }
+
+        function formatTime(ms) {
+          const n = Math.ceil(ms / 10);
+          const sec = Math.floor(n / 100);
+          const cs = n % 100;
+
+          return `00:${String(sec).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+        }
+
+        function setTime(ms) {
+          const value = formatTime(ms);
+
+          timeEl.textContent = value;
+          mobileTimeEl.textContent = value;
+        }
+
+        function setScore() {
+          scoreEl.textContent = score;
+          mobileScoreEl.textContent = score;
+        }
+
+        function renderSpeed() {
+          cpsEl.textContent = currentCps.toFixed(1);
+
+          let rank = ranks[0];
+
+          for (const item of ranks) {
+            if (currentCps >= item.min) {
+              rank = item;
+            }
+          }
+
+          rankEl.textContent = rank.label;
+
+          speedFill.style.width =
+            Math.min(100, (currentCps / MAX_CPS) * 100) + "%";
+        }
+
+        function startClock() {
+          if (startedAt || paused || gameOver) return;
+
+          startedAt = performance.now();
+          lastFrame = startedAt;
+
+          timerId = setInterval(tick, 20);
+        }
+
+        function tick() {
+          if (!startedAt || paused || gameOver) return;
+
+          const now = performance.now();
+          const delta = Math.max(0, now - lastFrame);
+
+          lastFrame = now;
+
+          const elapsed = elapsedBeforePause + now - startedAt;
+
+          const remaining = Math.max(0, GAME_LENGTH - elapsed);
+
+          setTime(remaining);
+
+          currentCps = Math.max(0, currentCps - delta / 1000);
+
+          renderSpeed();
+
+          if (remaining <= 0) {
+            finishGame();
+          }
+        }
+
+        function recordTap(now) {
+          if (lastTap > 0) {
+            tapIntervals.push(now - lastTap);
+
+            if (tapIntervals.length > 5) {
+              tapIntervals.shift();
+            }
+
+            const average =
+              tapIntervals.reduce((a, b) => a + b, 0) / tapIntervals.length;
+
+            currentCps = Math.min(MAX_CPS, 1000 / average);
+          } else {
+            currentCps = 1;
+          }
+
+          lastTap = now;
+          renderSpeed();
+        }
+
+        function shake() {
+          app.classList.remove("shake");
+
+          void app.offsetWidth;
+
+          app.classList.add("shake");
+        }
+
+        function tap(index) {
+          if (gameOver || paused) return;
+
+          startClock();
+
+          if (!startedAt) return;
+
+          const now = performance.now();
+
+          recordTap(now);
+
+          if (active.has(index)) {
+            score++;
+
+            // Сначала выбираем новую клетку, потом гасим нажатую,
+            // чтобы она не загоралась снова на том же месте.
+            const next = chooseInactive();
+
+            active.delete(index);
+
+            if (next !== null) {
+              active.add(next);
+            }
+
+            hintEl.textContent = "+1 — отлично!";
+          } else {
+            score -= 5;
+
+            hintEl.textContent = "Промах: −5";
+
+            shake();
+          }
+
+          setScore();
+          paint();
+          tick();
+        }
+
+        // Возвращает индекс клетки под экранными координатами.
+        function getCellAt(x, y) {
+          const element = document.elementFromPoint(x, y);
+
+          if (!element) return null;
+
+          const cell = element.closest(".cell");
+
+          if (!cell || !board.contains(cell)) {
+            return null;
+          }
+
+          return Number(cell.dataset.index);
+        }
+
+        // Одно событие на всю сетку: нажатия идут в очередь по порядку.
+        const queue = [];
+        let draining = false;
+
+        function drainQueue() {
+          if (draining) return;
+          draining = true;
+          while (queue.length) tap(queue.shift());
+          draining = false;
+        }
+
+        board.addEventListener(
+          "pointerdown",
+          (e) => {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+
+            const cell = e.target.closest(".cell");
+            if (!cell) return;
+
+            e.preventDefault();
+            queue.push(Number(cell.dataset.index));
+            drainQueue();
+          },
+          { passive: false },
+        );
+
+        function setPauseLabel(text) {
+          pauseBtn.textContent = text;
+          mobilePauseBtn.textContent = text;
+        }
+
+        function finishGame() {
+          if (gameOver) return;
+
+          gameOver = true;
+          paused = false;
+
+          if (timerId !== null) {
+            clearInterval(timerId);
+          }
+
+          timerId = null;
+
+
+          setTime(0);
+
+          hintEl.textContent = `Время вышло! Итоговый счёт: ${score}`;
+
+          active.clear();
+          paint();
+
+          app.classList.remove("paused");
+
+          setPauseLabel("Заново");
+        }
+
+        function togglePause() {
+          if (gameOver) {
+            reset();
+            return;
+          }
+
+          if (!startedAt && !paused) {
+            hintEl.textContent = "Игра ещё не началась";
+            return;
+          }
+
+          if (!paused) {
+            elapsedBeforePause += performance.now() - startedAt;
+
+            startedAt = 0;
+            paused = true;
+
+
+            if (timerId !== null) {
+              clearInterval(timerId);
+            }
+
+            timerId = null;
+
+            app.classList.add("paused");
+
+            hintEl.textContent = "Пауза";
+
+            setPauseLabel("Продолжить");
+          } else {
+            paused = false;
+
+            startedAt = performance.now();
+            lastFrame = startedAt;
+
+            timerId = setInterval(tick, 20);
+
+            app.classList.remove("paused");
+
+            hintEl.textContent = "Продолжаем!";
+
+            setPauseLabel("Остановить");
+          }
+        }
+
+        function reset() {
+          if (timerId !== null) {
+            clearInterval(timerId);
+          }
+
+          timerId = null;
+
+
+          startedAt = 0;
+          elapsedBeforePause = 0;
+
+          gameOver = false;
+          paused = false;
+
+          score = 0;
+
+          currentCps = 0;
+          lastTap = 0;
+          tapIntervals = [];
+
+          lastFrame = 0;
+
+          setScore();
+          setTime(GAME_LENGTH);
+          renderSpeed();
+
+          active.clear();
+
+          while (active.size < 4) {
+            active.add(Math.floor(Math.random() * 16));
+          }
+
+          paint();
+
+          hintEl.textContent = "Попади по светлым квадратам за 30 секунд";
+
+          app.classList.remove("paused", "shake");
+
+          setPauseLabel("Остановить");
+        }
+
+        pauseBtn.addEventListener("click", togglePause);
+        mobilePauseBtn.addEventListener("click", togglePause);
+
+        // Запрет прокрутки и масштабирования на мобильных.
+        document.addEventListener("touchmove", (e) => e.preventDefault(), {
+          passive: false,
+        });
+
+        document.addEventListener("gesturestart", (e) => e.preventDefault(), {
+          passive: false,
+        });
+
+        document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+        reset();
+      })();
+    </script>
+  </body>
+</html>
