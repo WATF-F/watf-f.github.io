@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#101114" />
+    <title>Endurance</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101114;
+        --panel: #1a1c22;
+        --cell: #292c35;
+        --active: #f3f4f6;
+        --muted: #9297a3;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden !important;
+        overscroll-behavior: none;
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        background: var(--bg);
+        color: #f5f6f8;
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      .app {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: clamp(18px, 3vw, 48px);
+        padding: clamp(20px, 3vw, 48px);
+      }
+      .side {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+      .left {
+        align-items: flex-start;
+        justify-content: center;
+      }
+      .right {
+        align-items: flex-end;
+        justify-content: center;
+        text-align: right;
+      }
+      .brand {
+        font-size: clamp(23px, 2.5vw, 36px);
+        font-weight: 850;
+        letter-spacing: 0.02em;
+      }
+      .mode {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .metric-label {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .metric-value {
+        font-size: clamp(32px, 4vw, 52px);
+        font-weight: 850;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.12;
+        margin-top: 5px;
+      }
+      .score-value {
+        font-size: clamp(48px, 6vw, 80px);
+      }
+      .control {
+        border: 1px solid #353943;
+        color: #f5f6f8;
+        background: var(--panel);
+        border-radius: 999px;
+        padding: 12px 22px;
+        font: inherit;
+        font-weight: 700;
+        min-width: 150px;
+        touch-action: manipulation;
+        cursor: pointer;
+      }
+      .control:active {
+        background: #292c35;
+      }
+      .center {
+        width: min(52vw, 72vh, 620px);
+        flex: 0 0 min(52vw, 72vh, 620px);
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        gap: clamp(14px, 2vh, 22px);
+      }
+      .streak {
+        width: 100%;
+        text-align: center;
+        color: var(--muted);
+        font-size: clamp(15px, 1.5vw, 19px);
+        font-weight: 800;
+        letter-spacing: 0.03em;
+      }
+      .board {
+        width: 100%;
+        aspect-ratio: 1/1;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: clamp(7px, 1.2vw, 13px);
+        touch-action: none;
+        user-select: none;
+      }
+      .cell {
+        min-width: 0;
+        min-height: 0;
+        border: 0;
+        border-radius: clamp(10px, 2vw, 18px);
+        background: var(--cell);
+        box-shadow: inset 0 1px 0 #ffffff09;
+        padding: 0;
+        outline: none;
+        touch-action: none;
+        transition:
+          background 0.07s ease,
+          transform 0.07s ease;
+      }
+      .cell.active {
+        background: var(--active);
+        box-shadow: 0 0 22px var(--active-glow, #ffffff20);
+      }
+      .cell:active {
+        transform: scale(0.965);
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+        min-height: 16px;
+      }
+      .mobile-top,
+      .mobile-bottom {
+        display: none;
+      }
+      .app.shake {
+        animation: shake 0.22s ease-in-out;
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-5px);
+        }
+        40% {
+          transform: translateX(5px);
+        }
+        60% {
+          transform: translateX(-3px);
+        }
+        80% {
+          transform: translateX(3px);
+        }
+      }
+      .app.paused .board {
+        opacity: 0.35;
+      }
+      @media (max-width: 800px) {
+        .app {
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          align-items: stretch;
+          gap: 10px;
+          padding: max(12px, env(safe-area-inset-top))
+            max(12px, env(safe-area-inset-right))
+            max(12px, env(safe-area-inset-bottom))
+            max(12px, env(safe-area-inset-left));
+        }
+        .side {
+          display: none;
+        }
+        .mobile-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          flex: 0 0 auto;
+        }
+        .mobile-top .brand {
+          font-size: clamp(18px, 4vw, 24px);
+        }
+        .mobile-top .mode {
+          font-size: 10px;
+        }
+        .mobile-stats {
+          display: flex;
+          gap: 7px;
+        }
+        .mobile-stat {
+          background: var(--panel);
+          border-radius: 11px;
+          padding: 7px 9px;
+          min-width: 76px;
+        }
+        .mobile-stat .metric-label {
+          font-size: 9px;
+        }
+        .mobile-stat .metric-value {
+          font-size: clamp(18px, 5vw, 24px);
+          margin-top: 2px;
+        }
+        .center {
+          width: 100%;
+          flex: 1 1 auto;
+          min-height: 0;
+          gap: 10px;
+          justify-content: center;
+        }
+        .board {
+          width: min(100%, calc(100dvh - 180px), 620px);
+          align-self: center;
+          gap: clamp(6px, 1.5vw, 10px);
+        }
+        .mobile-bottom {
+          display: flex;
+          justify-content: center;
+          flex: 0 0 auto;
+        }
+        .control {
+          padding: 9px 18px;
+        }
+      }
+      @media (max-height: 520px) and (max-width: 800px) {
+        .app {
+          gap: 5px;
+        }
+        .center {
+          gap: 5px;
+        }
+        .board {
+          width: min(100%, calc(100dvh - 112px), 500px);
+          gap: 5px;
+        }
+        .hint {
+          display: none;
+        }
+      }
+
+      .menu-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px;
+        background: var(--bg);
+      }
+      .menu-screen[hidden], .settings-backdrop[hidden] { display: none; }
+      .settings-open {
+        position: absolute;
+        top: max(22px, env(safe-area-inset-top));
+        left: max(22px, env(safe-area-inset-left));
+        width: 46px;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #353943;
+        border-radius: 14px;
+        color: #f5f6f8;
+        background: var(--panel);
+        font-size: 22px;
+        cursor: pointer;
+      }
+      .menu-content {
+        width: min(100%, 440px);
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+        text-align: center;
+      }
+      .menu-title {
+        margin: 0 0 24px;
+        font-size: clamp(48px, 10vw, 82px);
+        line-height: 1;
+        font-weight: 950;
+        letter-spacing: .045em;
+      }
+      .menu-subtitle {
+        margin: -12px 0 20px;
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: .24em;
+      }
+      .menu-button {
+        min-height: 62px;
+        border: 1px solid #353943;
+        border-radius: 16px;
+        color: #f5f6f8;
+        background: var(--panel);
+        font: inherit;
+        font-size: 17px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform .12s ease, background .12s ease, border-color .12s ease;
+      }
+      .menu-button:not(:disabled):active { transform: scale(.985); background: #292c35; }
+      .menu-button:disabled { opacity: .42; cursor: default; }
+      .menu-button.primary {
+        background: #f3f4f6;
+        border-color: #f3f4f6;
+        color: #101114;
+      }
+      .menu-button.primary:active { background: #dfe2e8; }
+      .settings-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+        background: #0009;
+      }
+      .settings-panel {
+        width: min(100%, 470px);
+        max-height: min(88dvh, 720px);
+        overflow: auto;
+        padding: 24px;
+        border: 1px solid #353943;
+        border-radius: 22px;
+        background: #1a1c22;
+        box-shadow: 0 24px 80px #0008;
+      }
+      .settings-header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+      .settings-title { margin:0; font-size:24px; font-weight:850; }
+      .settings-close {
+        width:36px; height:36px; border:0; border-radius:10px;
+        color:#f5f6f8; background:#292c35; font-size:21px; cursor:pointer;
+      }
+      .setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0; border-top:1px solid #ffffff12; }
+      .setting-name { font-size:15px; font-weight:700; }
+      .setting-description { margin-top:4px; color:var(--muted); font-size:12px; line-height:1.4; }
+      .switch { position:relative; flex:0 0 auto; width:48px; height:28px; }
+      .switch input { position:absolute; opacity:0; width:1px; height:1px; }
+      .switch-track { position:absolute; inset:0; border-radius:999px; background:#444956; cursor:pointer; transition:background .15s; }
+      .switch-track::after { content:""; position:absolute; top:4px; left:4px; width:20px; height:20px; border-radius:50%; background:white; transition:transform .15s; }
+      .switch input:checked + .switch-track { background:#f3f4f6; }
+      .switch input:checked + .switch-track::after { transform:translateX(20px); background:#101114; }
+      .switch input:focus-visible + .switch-track { outline:2px solid #9da6bb; outline-offset:3px; }
+      .palette-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:12px; }
+      .palette-option { display:flex; align-items:center; gap:10px; min-height:54px; padding:9px; border:1px solid #414653; border-radius:12px; color:#f5f6f8; background:#22252d; font:inherit; font-size:13px; font-weight:700; text-align:left; cursor:pointer; }
+      .palette-option.selected { border-color:#f3f4f6; box-shadow:0 0 0 1px #f3f4f6; }
+      .palette-swatches { display:flex; gap:4px; }
+      .palette-swatch { width:17px; height:25px; border-radius:5px; border:1px solid #ffffff22; }
+      .settings-note { margin:12px 0 0; color:var(--muted); font-size:11px; line-height:1.45; }
+      .game-menu-button { margin-top:8px; }
+      .mobile-bottom { gap:8px; }
+      .control.secondary { background:transparent; border-color:#353943; min-width:0; }
+      @media (max-width: 800px) {
+        .menu-screen { padding:22px; }
+        .menu-title { font-size:clamp(42px, 13vw, 66px); }
+        .settings-open { top:max(14px, env(safe-area-inset-top)); left:max(14px, env(safe-area-inset-left)); }
+        .settings-panel { padding:20px; }
+        .palette-grid { grid-template-columns:1fr 1fr; }
+      }
+
+      .chess-screen {
+        position: fixed; inset: 0; z-index: 30; display: flex;
+        flex-direction: column; align-items: center; justify-content: center;
+        gap: 16px; padding: 20px; background: var(--bg); overflow: auto;
+      }
+      .chess-screen[hidden] { display:none; }
+      .chess-panel { width:min(100%,560px); display:flex; flex-direction:column; gap:14px; }
+      .chess-title { margin:0; text-align:center; font-size:clamp(27px,6vw,42px); font-weight:900; }
+      .chess-muted { color:var(--muted); text-align:center; font-size:13px; }
+      .chess-row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+      .chess-choice {
+        flex:1 1 110px; min-height:58px; border:1px solid #414653; border-radius:14px;
+        color:#f5f6f8; background:var(--panel); font:inherit; font-weight:800; cursor:pointer;
+      }
+      .chess-choice.selected { border-color:#f3f4f6; box-shadow:0 0 0 2px #f3f4f6; background:#292c35; }
+      .chess-choice:active,.chess-action:active { transform:scale(.98); }
+      .chess-action {
+        min-height:46px; padding:10px 18px; border:1px solid #414653; border-radius:13px;
+        color:#f5f6f8; background:var(--panel); font:inherit; font-weight:750; cursor:pointer;
+      }
+      .chess-action.primary { background:#f3f4f6; color:#101114; border-color:#f3f4f6; }
+      .chess-board {
+        width: 100%;
+        max-width: 520px;
+        aspect-ratio: 1/1;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(4, minmax(0, 1fr));
+        gap: clamp(7px, 1.2vw, 13px);
+        touch-action: none;
+        user-select: none;
+      }
+      .chess-cell {
+        display: grid;
+        place-items: center;
+        min-width: 0;
+        min-height: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        border-radius: clamp(10px, 2vw, 18px);
+        padding: 0;
+        font-size: clamp(30px, 8vw, 58px);
+        line-height: 1;
+        color: #f8f8f8;
+        cursor: pointer;
+        text-shadow: 0 2px 3px #0008;
+        transition: background 0.07s ease, transform 0.07s ease;
+      }
+      .chess-cell:active { transform: scale(.965); }
+      .chess-cell.normal { background: var(--cell); }
+      .chess-cell.obstacle { background: #8b542f; }
+      .chess-cell.piece { color: #fff; }
+      .chess-cell.light { background:#e8d8bd; }
+      .chess-cell.dark { background:#9b7957; }
+      .chess-cell.piece { text-shadow:0 1px 2px #fff8; }
+      .chess-cell.target { box-shadow:inset 0 0 0 5px #facc15; background:#d6b94c; }
+      .chess-cell.reachable { box-shadow:inset 0 0 0 4px #4ade80; }
+      .chess-cell.obstacle { background:#70452e; }
+      .chess-cell.obstacle::after { content:""; width:42%; height:42%; border-radius:5px; background:#3b2419; box-shadow:0 2px 5px #0008; }
+      .chess-stats { display:flex; justify-content:space-between; gap:12px; font-weight:800; font-size:17px; }
+      .chess-message { min-height:20px; color:var(--muted); text-align:center; font-size:13px; }
+      .chess-select {
+        min-height:44px; padding:8px 12px; border:1px solid #414653; border-radius:12px;
+        background:var(--panel); color:#f5f6f8; font:inherit;
+      }
+      @media(max-height:620px) {
+        .chess-screen { justify-content:flex-start; }
+        .chess-board { width:min( min(78vw, 55vh), 460px); }
+      }
+
+    </style>
+  </head>
+  <body>
+    <section class="menu-screen" id="menuScreen" aria-label="Главное меню Endurance">
+      <button class="settings-open" id="openSettings" type="button" aria-label="Настройки" title="Настройки">⚙</button>
+      <div class="menu-content">
+        <h1 class="menu-title">ENDURANCE</h1>
+        <div class="menu-subtitle">TEST YOUR LIMITS</div>
+        <button class="menu-button primary" id="start30" type="button">30 секунд</button>
+        <button class="menu-button" id="startChess" type="button">Шахматные фигуры</button>
+        <button class="menu-button" type="button" disabled>Испытания · скоро</button>
+      </div>
+    </section>
+
+    <div class="settings-backdrop" id="settingsBackdrop" hidden>
+      <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="settings-header">
+          <h2 class="settings-title" id="settingsTitle">Настройки</h2>
+          <button class="settings-close" id="closeSettings" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Звук</div><div class="setting-description">Звуковые сигналы при попадании и промахе</div></div>
+          <label class="switch"><input id="soundToggle" type="checkbox"><span class="switch-track"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">Вибрация</div><div class="setting-description">Короткий отклик при попадании и промахе</div></div>
+          <label class="switch"><input id="vibrationToggle" type="checkbox"><span class="switch-track"></span></label>
+        </div>
+        <div class="setting-row" style="display:block">
+          <div class="setting-name">Цветовая палитра</div>
+          <div class="setting-description">Цвета активных и неактивных клеток</div>
+          <div class="palette-grid" id="paletteGrid">
+            <button class="palette-option" type="button" data-palette="classic"><span class="palette-swatches"><i class="palette-swatch" style="background:#292c35"></i><i class="palette-swatch" style="background:#f3f4f6"></i></span>Классика</button>
+            <button class="palette-option" type="button" data-palette="mint"><span class="palette-swatches"><i class="palette-swatch" style="background:#203a37"></i><i class="palette-swatch" style="background:#8cf0c8"></i></span>Мята</button>
+            <button class="palette-option" type="button" data-palette="ocean"><span class="palette-swatches"><i class="palette-swatch" style="background:#20334a"></i><i class="palette-swatch" style="background:#67c8ff"></i></span>Океан</button>
+            <button class="palette-option" type="button" data-palette="sunset"><span class="palette-swatches"><i class="palette-swatch" style="background:#49302c"></i><i class="palette-swatch" style="background:#ffb36b"></i></span>Закат</button>
+            <button class="palette-option" type="button" data-palette="violet"><span class="palette-swatches"><i class="palette-swatch" style="background:#352b49"></i><i class="palette-swatch" style="background:#c5a3ff"></i></span>Фиолет</button>
+          </div>
+        </div>
+        <p class="settings-note">Вибрация зависит от браузера и устройства. На некоторых устройствах, включая iPhone в Safari, она может быть недоступна.</p>
+      </section>
+    </div>
+
+
+    <section class="chess-screen" id="chessSetup" hidden>
+      <div class="chess-panel">
+        <h2 class="chess-title">ШАХМАТНЫЕ ФИГУРЫ</h2>
+        <div class="chess-muted">Выбери фигуру, размер поля и сложность</div>
+        <div class="chess-row" id="chessPieceChoices">
+          <button class="chess-choice selected" data-piece="N" type="button">♘ Конь</button>
+          <button class="chess-choice" data-piece="Q" type="button">♕ Ферзь</button>
+          <button class="chess-choice" data-piece="B" type="button">♗ Слон</button>
+          <button class="chess-choice" data-piece="R" type="button">♖ Ладья</button>
+        </div>
+        <label class="chess-muted">
+		  Размер поля
+		  <select class="chess-select" id="chessSize">
+			<option value="5" selected>5 × 5</option>
+			<option value="6">6 × 6</option>
+			<option value="7">7 × 7</option>
+			<option value="8">8 × 8</option>
+		  </select>
+		</label>
+        <div class="chess-row" id="chessDifficultyChoices">
+          <button class="chess-choice selected" data-difficulty="easy" type="button">Лёгкий</button>
+          <button class="chess-choice" data-difficulty="medium" type="button">Средний</button>
+          <button class="chess-choice" data-difficulty="hard" type="button">Тяжёлый</button>
+        </div>
+        <div class="chess-muted" id="chessDifficultyDescription">Подсвечиваются все клетки, на которые можно сходить.</div>
+        <button class="chess-action primary" id="chessStart" type="button">Начать игру · 30 секунд</button>
+        <button class="chess-action" id="chessSetupBack" type="button">Назад в меню</button>
+      </div>
+    </section>
+
+    <section class="chess-screen" id="chessGame" hidden>
+      <div class="chess-panel">
+        <div class="chess-stats"><span id="chessTimer">00:30</span><span id="chessScore">Очки: 0</span></div>
+        <div class="chess-muted" id="chessInstruction">Сделай ход фигурой</div>
+        <div class="chess-board" id="chessBoard" aria-label="Шахматное поле"></div>
+        <div class="chess-message" id="chessMessage">Выбери допустимую клетку.</div>
+        <div class="chess-row">
+          <button class="chess-action" id="chessRestart" type="button">Заново</button>
+          <button class="chess-action" id="chessExit" type="button">В меню</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="app" id="app" hidden>
+      <section class="side left">
+        <div>
+          <div class="brand">ENDURANCE</div>
+          <div class="mode">4 × 4 reaction grid</div>
+        </div>
+        <div>
+          <div class="metric-label">Время</div>
+          <div class="metric-value" id="time">00:30.00</div>
+        </div>
+        <button class="control" id="pause" type="button">Остановить</button>
+        <button class="control secondary game-menu-button" id="menuFromGame" type="button">В меню</button>
+      </section>
+      <section class="center">
+        <div class="mobile-top">
+          <div>
+            <div class="brand">ENDURANCE</div>
+            <div class="mode">4 × 4 reaction grid</div>
+          </div>
+          <div class="mobile-stats">
+            <div class="mobile-stat">
+              <div class="metric-label">Время</div>
+              <div class="metric-value" id="mobileTime">00:30.00</div>
+            </div>
+            <div class="mobile-stat">
+              <div class="metric-label">Очки</div>
+              <div class="metric-value" id="mobileScore">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="streak" id="streak">+1 за попадание</div>
+        <div class="board" id="board" aria-label="Игровое поле 4 на 4"></div>
+        <div class="hint" id="hint">
+          Попади по светлым квадратам за 30 секунд
+        </div>
+        <div class="mobile-bottom">
+          <button class="control" id="mobilePause" type="button">
+            Остановить
+          </button>
+          <button class="control secondary" id="mobileMenuFromGame" type="button">В меню</button>
+        </div>
+      </section>
+      <section class="side right">
+        <div>
+          <div class="metric-label">Очки</div>
+          <div class="metric-value score-value" id="score">0</div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const app = document.getElementById("app");
+        const board = document.getElementById("board");
+
+        const timeEl = document.getElementById("time");
+        const mobileTimeEl = document.getElementById("mobileTime");
+        const scoreEl = document.getElementById("score");
+        const mobileScoreEl = document.getElementById("mobileScore");
+
+        const hintEl = document.getElementById("hint");
+        const pauseBtn = document.getElementById("pause");
+        const mobilePauseBtn = document.getElementById("mobilePause");
+
+        const streakEl = document.getElementById("streak");
+        const menuScreen = document.getElementById("menuScreen");
+        const start30Btn = document.getElementById("start30");
+        const menuFromGameBtn = document.getElementById("menuFromGame");
+        const mobileMenuFromGameBtn = document.getElementById("mobileMenuFromGame");
+        const settingsBackdrop = document.getElementById("settingsBackdrop");
+        const soundToggle = document.getElementById("soundToggle");
+        const vibrationToggle = document.getElementById("vibrationToggle");
+
+        const PALETTES = {
+          classic: { cell: "#292c35", active: "#f3f4f6", glow: "#ffffff20" },
+          mint: { cell: "#203a37", active: "#8cf0c8", glow: "#8cf0c833" },
+          ocean: { cell: "#20334a", active: "#67c8ff", glow: "#67c8ff33" },
+          sunset: { cell: "#49302c", active: "#ffb36b", glow: "#ffb36b33" },
+          violet: { cell: "#352b49", active: "#c5a3ff", glow: "#c5a3ff33" },
+        };
+        let soundEnabled = false;
+        let vibrationEnabled = false;
+        let selectedPalette = "classic";
+        let audioContext = null;
+
+        function loadSettings() {
+          try {
+            const saved = JSON.parse(localStorage.getItem("enduranceSettings") || "{}");
+            soundEnabled = !!saved.sound;
+            vibrationEnabled = !!saved.vibration;
+            selectedPalette = PALETTES[saved.palette] ? saved.palette : "classic";
+          } catch (_) {
+            soundEnabled = false;
+            vibrationEnabled = false;
+            selectedPalette = "classic";
+          }
+          soundToggle.checked = soundEnabled;
+          vibrationToggle.checked = vibrationEnabled;
+          applyPalette(selectedPalette);
+          renderPaletteSelection();
+        }
+
+        function saveSettings() {
+          try {
+            localStorage.setItem("enduranceSettings", JSON.stringify({
+              sound: soundEnabled,
+              vibration: vibrationEnabled,
+              palette: selectedPalette,
+            }));
+          } catch (_) {}
+        }
+
+        function applyPalette(name) {
+          const palette = PALETTES[name] || PALETTES.classic;
+          document.documentElement.style.setProperty("--cell", palette.cell);
+          document.documentElement.style.setProperty("--active", palette.active);
+          document.documentElement.style.setProperty("--active-glow", palette.glow);
+        }
+
+        function renderPaletteSelection() {
+          document.querySelectorAll(".palette-option").forEach((button) => {
+            button.classList.toggle("selected", button.dataset.palette === selectedPalette);
+            button.setAttribute("aria-pressed", button.dataset.palette === selectedPalette ? "true" : "false");
+          });
+        }
+
+        function playTone(frequency, duration, type = "sine") {
+          if (!soundEnabled) return;
+          try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            if (!audioContext) audioContext = new AudioContextClass();
+            if (audioContext.state === "suspended") audioContext.resume();
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            gain.gain.setValueAtTime(0.0001, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.12, audioContext.currentTime + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + duration + 0.02);
+          } catch (_) {}
+        }
+
+        function vibrate(pattern) {
+          if (!vibrationEnabled || typeof navigator.vibrate !== "function") return;
+          try { navigator.vibrate(pattern); } catch (_) {}
+        }
+
+        function showMenu() {
+          if (timerId !== null) clearInterval(timerId);
+          timerId = null;
+          startedAt = 0;
+          paused = false;
+          app.classList.remove("paused", "shake");
+          app.hidden = true;
+          menuScreen.hidden = false;
+        }
+
+        function startGame() {
+          menuScreen.hidden = true;
+          app.hidden = false;
+          reset();
+        }
+
+
+        const GAME_LENGTH = 30000;
+        const LEVELS = [
+          { points: 1, interval: 5000 },
+          { points: 2, interval: 4000 },
+          { points: 3, interval: 3000 },
+          { points: 4, interval: 2000 },
+          { points: 5, interval: 1000 },
+          { points: 7, interval: 500 },
+          { points: 10, interval: 250 },
+          { points: 12, interval: 125 },
+          { points: 15, interval: 75 },
+          { points: 20, interval: 20 },
+        ];
+
+        const cells = [];
+
+        let active = new Set();
+
+        let score = 0;
+        let startedAt = 0;
+        let elapsedBeforePause = 0;
+
+        let timerId = null;
+        let gameOver = false;
+        let paused = false;
+
+        let streakLevel = 1;
+        let lastSuccessfulHit = 0;
+        let pauseStartedAt = 0;
+
+
+        // Создание игрового поля.
+        for (let i = 0; i < 16; i++) {
+          const cell = document.createElement("button");
+
+          cell.className = "cell";
+          cell.type = "button";
+          cell.dataset.index = i;
+          cell.setAttribute("aria-label", `Квадрат ${i + 1}`);
+
+          // Поддержка клавиатуры.
+          cell.addEventListener("click", (e) => {
+            if (e.detail === 0) {
+              tap(i);
+            }
+          });
+
+          board.appendChild(cell);
+          cells.push(cell);
+        }
+
+        function paint() {
+          cells.forEach((cell, index) => {
+            cell.classList.toggle("active", active.has(index));
+          });
+        }
+
+        function chooseInactive() {
+          const available = [];
+
+          for (let i = 0; i < 16; i++) {
+            if (!active.has(i)) {
+              available.push(i);
+            }
+          }
+
+          if (available.length === 0) return null;
+
+          return available[Math.floor(Math.random() * available.length)];
+        }
+
+        function formatTime(ms) {
+          const n = Math.ceil(ms / 10);
+          const sec = Math.floor(n / 100);
+          const cs = n % 100;
+
+          return `00:${String(sec).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+        }
+
+        function setTime(ms) {
+          const value = formatTime(ms);
+
+          timeEl.textContent = value;
+          mobileTimeEl.textContent = value;
+        }
+
+        function setScore() {
+          scoreEl.textContent = score;
+          mobileScoreEl.textContent = score;
+        }
+
+        function renderStreak() {
+          const level = LEVELS[streakLevel - 1];
+          streakEl.textContent = `Уровень ${streakLevel}/10 · +${level.points} за попадание`;
+        }
+
+        function startClock() {
+          if (startedAt || paused || gameOver) return;
+
+          startedAt = performance.now();
+
+          timerId = setInterval(tick, 20);
+        }
+
+        function tick() {
+          if (!startedAt || paused || gameOver) return;
+
+          const now = performance.now();
+          const elapsed = elapsedBeforePause + now - startedAt;
+          const remaining = Math.max(0, GAME_LENGTH - elapsed);
+
+          setTime(remaining);
+
+          if (remaining <= 0) {
+            finishGame();
+          }
+        }
+
+        function shake() {
+          app.classList.remove("shake");
+
+          void app.offsetWidth;
+
+          app.classList.add("shake");
+        }
+
+        function tap(index) {
+          if (gameOver || paused) return;
+
+          startClock();
+
+          if (!startedAt) return;
+
+          const now = performance.now();
+
+          if (active.has(index)) {
+            if (lastSuccessfulHit > 0) {
+              const elapsedSinceHit = now - lastSuccessfulHit;
+              const allowedInterval = LEVELS[streakLevel - 1].interval;
+
+              if (elapsedSinceHit <= allowedInterval) {
+                streakLevel = Math.min(LEVELS.length, streakLevel + 1);
+              } else {
+                streakLevel = Math.max(1, streakLevel - 1);
+              }
+            }
+
+            score += LEVELS[streakLevel - 1].points;
+            playTone(620 + streakLevel * 35, 0.07, "sine");
+            vibrate(12);
+            lastSuccessfulHit = now;
+            renderStreak();
+
+            // Сначала выбираем новую клетку, потом гасим нажатую,
+            // чтобы она не загоралась снова на том же месте.
+            const next = chooseInactive();
+
+            active.delete(index);
+
+            if (next !== null) {
+              active.add(next);
+            }
+
+            hintEl.textContent = `+${LEVELS[streakLevel - 1].points} — отлично!`;
+          } else {
+            score -= 5;
+            playTone(180, 0.12, "triangle");
+            vibrate([25, 25, 25]);
+
+            hintEl.textContent = "Промах: −5";
+
+            shake();
+          }
+
+          setScore();
+          paint();
+          tick();
+        }
+
+        // Возвращает индекс клетки под экранными координатами.
+        function getCellAt(x, y) {
+          const element = document.elementFromPoint(x, y);
+
+          if (!element) return null;
+
+          const cell = element.closest(".cell");
+
+          if (!cell || !board.contains(cell)) {
+            return null;
+          }
+
+          return Number(cell.dataset.index);
+        }
+
+        // Одно событие на всю сетку: нажатия идут в очередь по порядку.
+        const queue = [];
+        let draining = false;
+
+        function drainQueue() {
+          if (draining) return;
+          draining = true;
+          while (queue.length) tap(queue.shift());
+          draining = false;
+        }
+
+        board.addEventListener(
+          "pointerdown",
+          (e) => {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+
+            const cell = e.target.closest(".cell");
+            if (!cell) return;
+
+            e.preventDefault();
+            queue.push(Number(cell.dataset.index));
+            drainQueue();
+          },
+          { passive: false },
+        );
+
+        function setPauseLabel(text) {
+          pauseBtn.textContent = text;
+          mobilePauseBtn.textContent = text;
+        }
+
+        function finishGame() {
+          if (gameOver) return;
+
+          gameOver = true;
+          paused = false;
+
+          if (timerId !== null) {
+            clearInterval(timerId);
+          }
+
+          timerId = null;
+
+
+          setTime(0);
+
+          hintEl.textContent = `Время вышло! Итоговый счёт: ${score}`;
+
+          active.clear();
+          paint();
+
+          app.classList.remove("paused");
+
+          setPauseLabel("Заново");
+        }
+
+        function togglePause() {
+          if (gameOver) {
+            reset();
+            return;
+          }
+
+          if (!startedAt && !paused) {
+            hintEl.textContent = "Игра ещё не началась";
+            return;
+          }
+
+          if (!paused) {
+            const now = performance.now();
+            elapsedBeforePause += now - startedAt;
+            pauseStartedAt = now;
+
+            startedAt = 0;
+            paused = true;
+
+
+            if (timerId !== null) {
+              clearInterval(timerId);
+            }
+
+            timerId = null;
+
+            app.classList.add("paused");
+
+            hintEl.textContent = "Пауза";
+
+            setPauseLabel("Продолжить");
+          } else {
+            const now = performance.now();
+            if (lastSuccessfulHit > 0 && pauseStartedAt > 0) {
+              lastSuccessfulHit += now - pauseStartedAt;
+            }
+            pauseStartedAt = 0;
+            paused = false;
+
+            startedAt = now;
+
+            timerId = setInterval(tick, 20);
+
+            app.classList.remove("paused");
+
+            hintEl.textContent = "Продолжаем!";
+
+            setPauseLabel("Остановить");
+          }
+        }
+
+        function reset() {
+          if (timerId !== null) {
+            clearInterval(timerId);
+          }
+
+          timerId = null;
+
+
+          startedAt = 0;
+          elapsedBeforePause = 0;
+
+          gameOver = false;
+          paused = false;
+
+          score = 0;
+
+          streakLevel = 1;
+          lastSuccessfulHit = 0;
+          pauseStartedAt = 0;
+          renderStreak();
+
+          setScore();
+          setTime(GAME_LENGTH);
+
+          active.clear();
+
+          while (active.size < 4) {
+            active.add(Math.floor(Math.random() * 16));
+          }
+
+          paint();
+
+          hintEl.textContent = "Попади по светлым квадратам за 30 секунд";
+
+          app.classList.remove("paused", "shake");
+
+          setPauseLabel("Остановить");
+        }
+
+        pauseBtn.addEventListener("click", togglePause);
+        mobilePauseBtn.addEventListener("click", togglePause);
+        start30Btn.addEventListener("click", startGame);
+        menuFromGameBtn.addEventListener("click", showMenu);
+        mobileMenuFromGameBtn.addEventListener("click", showMenu);
+
+        document.getElementById("openSettings").addEventListener("click", () => {
+          settingsBackdrop.hidden = false;
+        });
+        document.getElementById("closeSettings").addEventListener("click", () => {
+          settingsBackdrop.hidden = true;
+        });
+        settingsBackdrop.addEventListener("click", (event) => {
+          if (event.target === settingsBackdrop) settingsBackdrop.hidden = true;
+        });
+        soundToggle.addEventListener("change", () => {
+          soundEnabled = soundToggle.checked;
+          saveSettings();
+          if (soundEnabled) playTone(660, 0.08);
+        });
+        vibrationToggle.addEventListener("change", () => {
+          vibrationEnabled = vibrationToggle.checked;
+          saveSettings();
+          if (vibrationEnabled) vibrate(20);
+        });
+        document.getElementById("paletteGrid").addEventListener("click", (event) => {
+          const button = event.target.closest("[data-palette]");
+          if (!button) return;
+          selectedPalette = button.dataset.palette;
+          applyPalette(selectedPalette);
+          renderPaletteSelection();
+          saveSettings();
+        });
+
+        // Запрет прокрутки и масштабирования на мобильных.
+        document.addEventListener("touchmove", (e) => e.preventDefault(), {
+          passive: false,
+        });
+
+        document.addEventListener("gesturestart", (e) => e.preventDefault(), {
+          passive: false,
+        });
+
+        document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+
+        // Шахматный режим: одна фигура на пустом поле.
+        const chessSetup = document.getElementById("chessSetup");
+        const chessGame = document.getElementById("chessGame");
+        const chessBoard = document.getElementById("chessBoard");
+        const chessTimer = document.getElementById("chessTimer");
+        const chessScoreEl = document.getElementById("chessScore");
+        const chessMessage = document.getElementById("chessMessage");
+        const chessInstruction = document.getElementById("chessInstruction");
+        const chessDescriptions = {
+          easy: "Подсвечиваются все клетки, на которые можно сходить.",
+          medium: "Можно ходить на любые доступные клетки. Попадание рядом с коричневой клеткой — ошибка без очка.",
+          hard: "Нужно успеть нажать отмеченную цель за 200 миллисекунд."
+        };
+        let chessPiece = "N", chessDifficulty = "easy", chessN = 5;
+        let chessPos = {r:3,c:3}, chessObstacle = null, chessTarget = null;
+        let chessScore = 0, chessRemaining = 30000, chessLastTick = 0;
+        let chessTimerId = null, chessTargetTimer = null, chessRunning = false;
+
+        const chessGlyph = {N:"♘",Q:"♕",B:"♗",R:"♖"};
+        document.getElementById("startChess").addEventListener("click", () => {
+          menuScreen.hidden = true; app.hidden = true; chessSetup.hidden = false;
+        });
+        document.getElementById("chessSetupBack").addEventListener("click", () => {
+          chessSetup.hidden = true; menuScreen.hidden = false;
+        });
+        document.getElementById("chessPieceChoices").addEventListener("click", e => {
+          const b=e.target.closest("[data-piece]"); if(!b)return;
+          chessPiece=b.dataset.piece;
+          document.querySelectorAll("#chessPieceChoices [data-piece]").forEach(x=>x.classList.toggle("selected",x===b));
+        });
+        document.getElementById("chessDifficultyChoices").addEventListener("click", e => {
+          const b=e.target.closest("[data-difficulty]"); if(!b)return;
+          chessDifficulty=b.dataset.difficulty;
+          document.querySelectorAll("#chessDifficultyChoices [data-difficulty]").forEach(x=>x.classList.toggle("selected",x===b));
+          document.getElementById("chessDifficultyDescription").textContent=chessDescriptions[chessDifficulty];
+        });
+
+        function chessInside(r,c){return r>=0&&c>=0&&r<chessN&&c<chessN;}
+        function chessMoves(){
+          const out=[], {r,c}=chessPos;
+          const add=(rr,cc)=>{if(chessInside(rr,cc))out.push({r:rr,c:cc});};
+          if(chessPiece==="N"){
+            [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc])=>add(r+dr,c+dc));
+          } else {
+            const dirs=[];
+            if(chessPiece==="R"||chessPiece==="Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+            if(chessPiece==="B"||chessPiece==="Q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+            dirs.forEach(([dr,dc])=>{
+              for(let k=1;k<chessN;k++){
+                const rr=r+dr*k,cc=c+dc*k;
+                if(!chessInside(rr,cc))break;
+                out.push({r:rr,c:cc});
+              }
+            });
+          }
+          return out;
+        }
+        function chessIsHazardCell(r,c){
+          return chessDifficulty==="medium" && chessObstacle &&
+            Math.max(Math.abs(r-chessObstacle.r),Math.abs(c-chessObstacle.c))===1;
+        }
+        function chessRandomCell(exclude=[]){
+          const choices=[];
+          for(let r=0;r<chessN;r++)for(let c=0;c<chessN;c++){
+            if(!exclude.some(p=>p&&p.r===r&&p.c===c))choices.push({r,c});
+          }
+          return choices[Math.floor(Math.random()*choices.length)];
+        }
+        function chessPlaceObstacle(){
+          for(let tries=0;tries<100;tries++){
+            const candidate=chessRandomCell([chessPos]);
+            chessObstacle=candidate;
+            if(chessMoves().length) return;
+          }
+          chessObstacle=null;
+        }
+        function chessRender(){
+          chessBoard.style.gridTemplateColumns="repeat(4,minmax(0,1fr))";
+          chessBoard.innerHTML="";
+          const moves=chessMoves();
+          for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+            const b=document.createElement("button");
+            b.type="button";
+            b.className="chess-cell normal";
+            b.dataset.r=r; b.dataset.c=c;
+            if(chessObstacle&&r===chessObstacle.r&&c===chessObstacle.c)b.classList.add("obstacle");
+            if(r===chessPos.r&&c===chessPos.c){b.classList.add("piece");b.textContent=chessGlyph[chessPiece];}
+            if(chessDifficulty==="easy"&&moves.some(p=>p.r===r&&p.c===c))b.classList.add("active");
+            if(chessDifficulty==="hard"&&chessTarget&&r===chessTarget.r&&c===chessTarget.c)b.classList.add("target");
+            chessBoard.appendChild(b);
+          }
+        }
+        function chessClearTargetTimer(){if(chessTargetTimer!==null)clearTimeout(chessTargetTimer);chessTargetTimer=null;}
+        function chessChooseTarget(){
+          chessClearTargetTimer();
+          const moves=chessMoves();
+          if(!moves.length){chessMessage.textContent="Нет доступных ходов. Перезапусти раунд.";chessTarget=null;chessRender();return;}
+          chessTarget=moves[Math.floor(Math.random()*moves.length)];
+          chessRender();
+          chessMessage.textContent="Цель отмечена — успей за 200 мс!";
+          chessTargetTimer=setTimeout(()=>{
+            if(!chessRunning||chessDifficulty!=="hard")return;
+            chessChooseTarget();
+          },200);
+        }
+        function chessUpdateStats(){
+          chessTimer.textContent="00:"+String(Math.ceil(chessRemaining/1000)).padStart(2,"0");
+          chessScoreEl.textContent="Очки: "+chessScore;
+        }
+        function chessFinish(){
+          chessRunning=false; chessClearTargetTimer();
+          if(chessTimerId!==null)clearInterval(chessTimerId);
+          chessTimerId=null;
+          chessRemaining=0; chessUpdateStats();
+          chessInstruction.textContent="Время вышло!";
+          chessMessage.textContent=`Итоговый счёт: ${chessScore}`;
+        }
+        function chessStart(){
+          chessN=4;
+          chessPos={r:1,c:1};
+          chessObstacle=null; chessTarget=null; chessScore=0; chessRemaining=30000;
+          chessSetup.hidden=true; chessGame.hidden=false; app.hidden=true;
+          chessRunning=true;
+          if(chessDifficulty==="medium")chessPlaceObstacle();
+          chessInstruction.textContent=`${({N:"Конь",Q:"Ферзь",B:"Слон",R:"Ладья"})[chessPiece]} · ${({easy:"Лёгкий",medium:"Средний",hard:"Тяжёлый"})[chessDifficulty]}`;
+          chessMessage.textContent=chessDifficulty==="easy"?"Нажимай на подсвеченные клетки.":chessDifficulty==="medium"?"Не подходи к коричневому препятствию.":"Попади по жёлтой цели за 200 мс.";
+          chessUpdateStats(); chessRender();
+          chessLastTick=performance.now();
+          chessTimerId=setInterval(()=>{
+            const now=performance.now(); chessRemaining-=now-chessLastTick; chessLastTick=now;
+            if(chessRemaining<=0)chessFinish(); else chessUpdateStats();
+          },50);
+          if(chessDifficulty==="hard")chessChooseTarget();
+        }
+        function chessRestart(){chessClearTargetTimer();if(chessTimerId!==null)clearInterval(chessTimerId);chessStart();}
+        document.getElementById("chessStart").addEventListener("click",chessStart);
+        document.getElementById("chessRestart").addEventListener("click",chessRestart);
+        document.getElementById("chessExit").addEventListener("click",()=>{
+          chessRunning=false;chessClearTargetTimer();if(chessTimerId!==null)clearInterval(chessTimerId);
+          chessTimerId=null;chessGame.hidden=true;menuScreen.hidden=false;
+        });
+        chessBoard.addEventListener("click",e=>{
+          const cell=e.target.closest(".chess-cell");if(!cell||!chessRunning)return;
+          const r=Number(cell.dataset.r),c=Number(cell.dataset.c);
+          if(chessDifficulty==="hard"){
+            if(chessTarget&&r===chessTarget.r&&c===chessTarget.c){
+              chessClearTargetTimer();chessPos={r,c};chessScore++;chessUpdateStats();chessChooseTarget();
+            }
+            return;
+          }
+          const legal=chessMoves().some(p=>p.r===r&&p.c===c);
+          if(!legal){if(chessDifficulty==="easy")chessMessage.textContent="Это не легальный ход. Выбери подсвеченную клетку.";return;}
+          const hazard=chessIsHazardCell(r,c);
+          chessPos={r,c};
+          if(!hazard)chessScore++;
+          if(chessDifficulty==="medium")chessPlaceObstacle();
+          chessUpdateStats();chessRender();
+          if(chessDifficulty==="medium")chessMessage.textContent=hazard
+            ?"Ошибка! Ты попал рядом с препятствием — очко не начислено."
+            :"Верно! +1 очко. Препятствие переместилось.";
+        });
+
+
+        loadSettings();
+        reset();
+        app.hidden = true;
+        menuScreen.hidden = false;
+      })();
+    </script>
+  </body>
+</html>
