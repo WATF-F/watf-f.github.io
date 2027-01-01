@@ -402,7 +402,46 @@
         gap: 16px; padding: 20px; background: var(--bg); overflow: auto;
       }
       .chess-screen[hidden] { display:none; }
+      .chess-setup-layout {
+        width: min(100%, 1040px);
+        display: grid;
+        grid-template-columns: minmax(0, 560px) minmax(220px, 1fr);
+        align-items: center;
+        gap: clamp(24px, 4vw, 56px);
+      }
       .chess-panel { width:min(100%,560px); display:flex; flex-direction:column; gap:14px; }
+      .chess-rules-aside {
+        padding: 22px;
+        border: 1px solid #353943;
+        border-radius: 18px;
+        background: var(--panel);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .chess-rules-aside h3 { margin: 0; font-size: 19px; }
+      .chess-rules-aside p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+      .chess-rules-link {
+        padding: 0; border: 0; background: none; color: #a9c7ff;
+        font: inherit; font-weight: 750; text-decoration: underline; cursor: pointer;
+      }
+      .chess-rules-backdrop {
+        position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+        padding: 18px; background: #000b; overflow: auto;
+      }
+      .chess-rules-backdrop[hidden] { display: none; }
+      .chess-rules-dialog {
+        width: min(100%, 620px); max-height: min(88vh, 760px); overflow: auto;
+        padding: 22px; border: 1px solid #414653; border-radius: 18px;
+        background: #1a1c22; display: flex; flex-direction: column; gap: 16px;
+      }
+      .chess-rules-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+      .chess-rules-header h3 { margin:0; font-size:22px; }
+      .chess-rule { display:flex; flex-direction:column; gap:6px; }
+      .chess-rule h4 { margin:0; font-size:16px; }
+      .chess-rule p { margin:0; color:var(--muted); line-height:1.55; font-size:14px; }
+      .chess-number-input { width: 150px; text-align: center; font-weight: 800; }
       .chess-title { margin:0; text-align:center; font-size:clamp(27px,6vw,42px); font-weight:900; }
       .chess-muted { color:var(--muted); text-align:center; font-size:13px; }
       .chess-row { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
@@ -423,9 +462,7 @@
         aspect-ratio: 1/1;
         flex: 0 0 auto;
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        grid-template-rows: repeat(4, minmax(0, 1fr));
-        gap: clamp(7px, 1.2vw, 13px);
+        gap: clamp(3px, 0.55vw, 6px);
         touch-action: none;
         user-select: none;
       }
@@ -437,7 +474,7 @@
         width: 100%;
         height: 100%;
         border: 0;
-        border-radius: clamp(10px, 2vw, 18px);
+        border-radius: clamp(7px, 1.1vw, 12px);
         padding: 0;
         font-size: clamp(30px, 8vw, 58px);
         line-height: 1;
@@ -453,6 +490,8 @@
       .chess-cell.light { background:#e8d8bd; }
       .chess-cell.dark { background:#9b7957; }
       .chess-cell.piece { text-shadow:0 1px 2px #fff8; }
+      .chess-cell.active { box-shadow:inset 0 0 0 4px #4ade80; }
+      .chess-cell.hazard { box-shadow:inset 0 0 0 4px #fb923c; }
       .chess-cell.target { box-shadow:inset 0 0 0 5px #facc15; background:#d6b94c; }
       .chess-cell.reachable { box-shadow:inset 0 0 0 4px #4ade80; }
       .chess-cell.obstacle { background:#70452e; }
@@ -462,6 +501,10 @@
       .chess-select {
         min-height:44px; padding:8px 12px; border:1px solid #414653; border-radius:12px;
         background:var(--panel); color:#f5f6f8; font:inherit;
+      }
+      @media(max-width:760px) {
+        .chess-setup-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+        .chess-rules-aside { align-items: center; text-align: center; }
       }
       @media(max-height:620px) {
         .chess-screen { justify-content:flex-start; }
@@ -489,30 +532,39 @@
           <button class="settings-close" id="closeSettings" type="button" aria-label="Закрыть">×</button>
         </div>
         <div class="setting-row">
-          <div><div class="setting-name">Звук</div><div class="setting-description">Звуковые сигналы при попадании и промахе</div></div>
+          <div><div class="setting-name" id="languageLabel">Language</div><div class="setting-description" id="languageDescription">Choose interface language</div></div>
+          <select id="languageSelect" class="chess-select" aria-labelledby="languageLabel" style="max-width:130px">
+            <option value="en">English</option>
+            <option value="ru">Русский</option>
+            <option value="es">Español</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name" id="soundName">Sound</div><div class="setting-description"><span id="soundDescription">Sound effects on hits and misses</span></div></div>
           <label class="switch"><input id="soundToggle" type="checkbox"><span class="switch-track"></span></label>
         </div>
         <div class="setting-row">
-          <div><div class="setting-name">Вибрация</div><div class="setting-description">Короткий отклик при попадании и промахе</div></div>
+          <div><div class="setting-name" id="vibrationName">Vibration</div><div class="setting-description" id="vibrationDescription">Short feedback on hits and misses</div></div>
           <label class="switch"><input id="vibrationToggle" type="checkbox"><span class="switch-track"></span></label>
         </div>
         <div class="setting-row" style="display:block">
-          <div class="setting-name">Цветовая палитра</div>
-          <div class="setting-description">Цвета активных и неактивных клеток</div>
+          <div class="setting-name" id="paletteName">Color palette</div>
+          <div class="setting-description" id="paletteDescription">Colors of active and inactive cells</div>
           <div class="palette-grid" id="paletteGrid">
-            <button class="palette-option" type="button" data-palette="classic"><span class="palette-swatches"><i class="palette-swatch" style="background:#292c35"></i><i class="palette-swatch" style="background:#f3f4f6"></i></span>Классика</button>
-            <button class="palette-option" type="button" data-palette="mint"><span class="palette-swatches"><i class="palette-swatch" style="background:#203a37"></i><i class="palette-swatch" style="background:#8cf0c8"></i></span>Мята</button>
-            <button class="palette-option" type="button" data-palette="ocean"><span class="palette-swatches"><i class="palette-swatch" style="background:#20334a"></i><i class="palette-swatch" style="background:#67c8ff"></i></span>Океан</button>
-            <button class="palette-option" type="button" data-palette="sunset"><span class="palette-swatches"><i class="palette-swatch" style="background:#49302c"></i><i class="palette-swatch" style="background:#ffb36b"></i></span>Закат</button>
-            <button class="palette-option" type="button" data-palette="violet"><span class="palette-swatches"><i class="palette-swatch" style="background:#352b49"></i><i class="palette-swatch" style="background:#c5a3ff"></i></span>Фиолет</button>
+            <button class="palette-option" type="button" data-palette="classic"><span class="palette-swatches"><i class="palette-swatch" style="background:#292c35"></i><i class="palette-swatch" style="background:#f3f4f6"></i></span><span id="paletteClassic">Classic</span></button>
+            <button class="palette-option" type="button" data-palette="mint"><span class="palette-swatches"><i class="palette-swatch" style="background:#203a37"></i><i class="palette-swatch" style="background:#8cf0c8"></i></span><span id="paletteMint">Mint</span></button>
+            <button class="palette-option" type="button" data-palette="ocean"><span class="palette-swatches"><i class="palette-swatch" style="background:#20334a"></i><i class="palette-swatch" style="background:#67c8ff"></i></span><span id="paletteOcean">Ocean</span></button>
+            <button class="palette-option" type="button" data-palette="sunset"><span class="palette-swatches"><i class="palette-swatch" style="background:#49302c"></i><i class="palette-swatch" style="background:#ffb36b"></i></span><span id="paletteSunset">Sunset</span></button>
+            <button class="palette-option" type="button" data-palette="violet"><span class="palette-swatches"><i class="palette-swatch" style="background:#352b49"></i><i class="palette-swatch" style="background:#c5a3ff"></i></span><span id="paletteViolet">Violet</span></button>
           </div>
         </div>
-        <p class="settings-note">Вибрация зависит от браузера и устройства. На некоторых устройствах, включая iPhone в Safari, она может быть недоступна.</p>
+        <p class="settings-note" id="settingsNote">Vibration depends on your browser and device. It may be unavailable on some devices.</p>
       </section>
     </div>
 
 
     <section class="chess-screen" id="chessSetup" hidden>
+      <div class="chess-setup-layout">
       <div class="chess-panel">
         <h2 class="chess-title">ШАХМАТНЫЕ ФИГУРЫ</h2>
         <div class="chess-muted">Выбери фигуру, размер поля и сложность</div>
@@ -522,25 +574,58 @@
           <button class="chess-choice" data-piece="B" type="button">♗ Слон</button>
           <button class="chess-choice" data-piece="R" type="button">♖ Ладья</button>
         </div>
-        <label class="chess-muted">
-		  Размер поля
-		  <select class="chess-select" id="chessSize">
-			<option value="5" selected>5 × 5</option>
-			<option value="6">6 × 6</option>
-			<option value="7">7 × 7</option>
-			<option value="8">8 × 8</option>
-		  </select>
-		</label>
+        <label class="chess-muted" for="chessSize">Размер игрового поля</label>
+        <div class="chess-row">
+          <select class="chess-select" id="chessSize" aria-label="Размер игрового поля">
+            <option value="5" selected>5 × 5</option>
+            <option value="6">6 × 6</option>
+            <option value="7">7 × 7</option>
+            <option value="8">8 × 8</option>
+          </select>
+        </div>
         <div class="chess-row" id="chessDifficultyChoices">
           <button class="chess-choice selected" data-difficulty="easy" type="button">Лёгкий</button>
           <button class="chess-choice" data-difficulty="medium" type="button">Средний</button>
           <button class="chess-choice" data-difficulty="hard" type="button">Тяжёлый</button>
         </div>
         <div class="chess-muted" id="chessDifficultyDescription">Подсвечиваются все клетки, на которые можно сходить.</div>
+        <div class="setting-row" id="chessHintRow">
+          <span id="chessHintLabel">Подсвечивать доступные клетки</span>
+          <label class="switch"><input id="chessHintToggle" type="checkbox" checked><span class="switch-track"></span></label>
+        </div>
+        <div id="chessHardSettings" hidden>
+          <label class="chess-muted" for="chessGameDuration">Время игры (секунды)</label>
+          <div class="chess-row">
+            <input class="chess-select chess-number-input" id="chessGameDuration" type="text" inputmode="numeric" autocomplete="off" maxlength="3" value="30" aria-label="Время игры в секундах">
+          </div>
+          <label class="chess-muted" for="chessReactionSpeed">Время на реакцию (мс)</label>
+          <div class="chess-row">
+            <input class="chess-select chess-number-input" id="chessReactionSpeed" type="text" inputmode="numeric" autocomplete="off" maxlength="4" value="500" aria-label="Время на реакцию в миллисекундах">
+          </div>
+          <div class="chess-muted" id="chessInputNote">Вводи только целые числа. Время игры — секунды, время реакции — миллисекунды.</div>
+        </div>
         <button class="chess-action primary" id="chessStart" type="button">Начать игру · 30 секунд</button>
         <button class="chess-action" id="chessSetupBack" type="button">Назад в меню</button>
       </div>
+      <aside class="chess-rules-aside">
+        <h3 id="chessRulesAsideTitle">Правила игры</h3>
+        <p id="chessRulesAsideText">Прочитай, как работают все три уровня сложности.</p>
+        <button class="chess-rules-link" id="openChessRules" type="button">Прочитать правила</button>
+      </aside>
+      </div>
     </section>
+
+    <div class="chess-rules-backdrop" id="chessRulesBackdrop" hidden>
+      <section class="chess-rules-dialog" role="dialog" aria-modal="true" aria-labelledby="chessRulesTitle">
+        <div class="chess-rules-header">
+          <h3 id="chessRulesTitle">Правила шахматных режимов</h3>
+          <button class="chess-action" id="closeChessRules" type="button" aria-label="Закрыть">×</button>
+        </div>
+        <div class="chess-rule"><h4 id="ruleEasyTitle">Лёгкий режим</h4><p id="ruleEasyText">Ходи выбранной фигурой на любую подсвеченную клетку. За каждый правильный ход начисляется одно очко.</p></div>
+        <div class="chess-rule"><h4 id="ruleMediumTitle">Средний режим</h4><p id="ruleMediumText">Ходи на доступную клетку и избегай клеток рядом с препятствием. После каждого хода препятствие перемещается.</p></div>
+        <div class="chess-rule"><h4 id="ruleHardTitle">Тяжёлый режим</h4><p id="ruleHardText">Нажми целевую клетку до истечения времени реакции. Раунд длится выбранное время.</p></div>
+      </section>
+    </div>
 
     <section class="chess-screen" id="chessGame" hidden>
       <div class="chess-panel">
@@ -641,18 +726,173 @@
         let vibrationEnabled = false;
         let selectedPalette = "classic";
         let audioContext = null;
+        let currentLanguage = "en";
+        const I18N = {
+          en: {
+            settings:"Settings", language:"Language", languageDescription:"Choose interface language",
+            sound:"Sound", soundDescription:"Sound effects on hits and misses",
+            vibration:"Vibration", vibrationDescription:"Short feedback on hits and misses",
+            palette:"Color palette", paletteDescription:"Colors of active and inactive cells",
+            classic:"Classic", mint:"Mint", ocean:"Ocean", sunset:"Sunset", violet:"Violet",
+            settingsNote:"Vibration depends on your browser and device. It may be unavailable on some devices.",
+            chessTitle:"CHESS PIECES", chessSubtitle:"Choose a piece, board size and difficulty",
+            knight:"Knight", queen:"Queen", bishop:"Bishop", rook:"Rook", boardSize:"Board size",
+            easy:"Easy", medium:"Medium", hard:"Hard",
+            chessShowHints:"Highlight available squares",
+            easyDescription:"All squares you can move to are highlighted.",
+            mediumDescription:"Move to any available square. Landing next to the brown obstacle is a mistake and gives no point.",
+            hardDescription:"Press the highlighted target before it disappears.",
+            gameDuration:"Game duration (seconds)", inputNote:"Enter whole numbers only. Duration is in seconds; reaction time is in milliseconds.", durationRange:"Game duration must be between 1 and 300 seconds.", reactionRange:"Reaction time must be between 1 and 3000 ms.", rulesAsideTitle:"Game rules", rulesAsideText:"Read how all three difficulty levels work.", readRules:"Read the rules", rulesTitle:"Chess mode rules", close:"Close", ruleEasyTitle:"Easy mode", ruleEasyText:"Move the selected piece to any highlighted square. Each legal move earns one point.", ruleMediumTitle:"Medium mode", ruleMediumText:"Move to an available square and avoid the squares next to the obstacle. Landing next to it earns no points. The obstacle moves after each move.", ruleHardTitle:"Hard mode", ruleHardText:"A target square appears on the board. Press it before your reaction time runs out. A new target appears after each hit. The round lasts for the duration you selected.",targetSpeed:"Target appearance speed", startGame:"Start game", backMenu:"Back to menu",
+            makeMove:"Make a move with your piece", chooseSquare:"Choose a valid square.", restart:"Restart", menu:"Menu",
+            time:"Time", score:"Score", stop:"Stop", continue:"Continue", again:"Play again",
+            hitStreak:"+1 per hit", hitHint:"Hit the bright squares within 30 seconds",
+            hitGreat:"Great!", miss:"Miss: −5", timeUp:"Time is up! Final score: ",
+            notStarted:"The game hasn't started yet", pause:"Paused", resumed:"Let's continue!",
+            chessNoMoves:"No available moves. Restart the round.",
+            targetMarked:"Target marked — hit it within {ms} ms!",
+            chessTimeUp:"Time is up!", finalScore:"Final score: ",
+            pieceInstruction:"{piece} · {difficulty}",
+            easyPrompt:"Press the highlighted squares.",
+            mediumPrompt:"Stay away from the brown obstacle.",
+            hardPrompt:"Hit the yellow target within {ms} ms.",
+            illegalMove:"That move is not legal. Choose a highlighted square.",
+            hazard:"Mistake! You landed next to the obstacle — no point awarded.",
+            correct:"Correct! +1 point. The obstacle has moved.",
+            menuTitle:"TEST YOUR LIMITS", seconds:"30 seconds", chessMode:"Chess pieces",
+            comingSoon:"Challenges · coming soon", vibrationUnavailable:"Vibration depends on your browser and device."
+          },
+          ru: {
+			  settings:"Настройки", language:"Язык", languageDescription:"Выбери язык интерфейса",
+			  sound:"Звук", soundDescription:"Звуковые сигналы при попадании и промахе",
+			  vibration:"Вибрация", vibrationDescription:"Короткий отклик при попадании и промахе",
+			  palette:"Цветовая палитра", paletteDescription:"Цвета активных и неактивных клеток",
+			  classic:"Классика", mint:"Мята", ocean:"Океан", sunset:"Закат", violet:"Фиолет",
+			  settingsNote:"Вибрация зависит от браузера и устройства. На некоторых устройствах она может быть недоступна.",
+			  chessTitle:"ШАХМАТНЫЕ ФИГУРЫ", chessSubtitle:"Выбери фигуру, размер поля и сложность",
+			  knight:"Конь", queen:"Ферзь", bishop:"Слон", rook:"Ладья", boardSize:"Размер игрового поля",
+			  easy:"Лёгкий", medium:"Средний", hard:"Тяжёлый",
+			  chessShowHints:"Подсвечивать доступные клетки",
+			  easyDescription:"Подсвечиваются все клетки, на которые можно сходить.",
+			  mediumDescription:"Можно ходить на любые доступные клетки. Попадание рядом с коричневой клеткой — ошибка без очка.",
+			  hardDescription:"Нужно успеть нажать отмеченную цель, пока она не исчезла.",
+            gameDuration:"Время игры (секунды)", inputNote:"Вводи только целые числа. Время игры — секунды, время реакции — миллисекунды.", durationRange:"Время игры должно быть от 1 до 300 секунд.", reactionRange:"Время реакции должно быть от 1 до 3000 мс.", rulesAsideTitle:"Правила игры", rulesAsideText:"Прочитай, как работают все три уровня сложности.", readRules:"Прочитать правила", rulesTitle:"Правила шахматных режимов", close:"Закрыть", ruleEasyTitle:"Лёгкий режим", ruleEasyText:"Ходи выбранной фигурой на любую подсвеченную клетку. За каждый правильный ход начисляется одно очко.", ruleMediumTitle:"Средний режим", ruleMediumText:"Ходи на доступную клетку и избегай клеток рядом с препятствием. Попадание рядом с препятствием не приносит очков. После каждого хода препятствие перемещается.", ruleHardTitle:"Тяжёлый режим", ruleHardText:"На поле появляется целевая клетка. Нужно успеть нажать её до истечения времени реакции. После попадания появляется новая цель. Раунд длится выбранное тобой время.",targetSpeed:"Скорость появления цели", startGame:"Начать игру", backMenu:"Назад в меню",
+			  makeMove:"Сделай ход фигурой", chooseSquare:"Выбери допустимую клетку.", restart:"Заново", menu:"В меню",
+			  time:"Время", score:"Очки", stop:"Остановить", continue:"Продолжить", again:"Играть снова",
+			  hitStreak:"+1 за попадание", hitHint:"Попадай по светлым квадратам за 30 секунд",
+			  hitGreat:"Отлично!", miss:"Промах: −5", timeUp:"Время вышло! Итоговый счёт: ",
+			  notStarted:"Игра ещё не началась", pause:"Пауза", resumed:"Продолжаем!",
+			  chessNoMoves:"Нет доступных ходов. Начни раунд заново.",
+			  targetMarked:"Цель отмечена — успей за {ms} мс!",
+			  chessTimeUp:"Время вышло!", finalScore:"Итоговый счёт: ",
+			  pieceInstruction:"{piece} · {difficulty}",
+			  easyPrompt:"Нажимай на подсвеченные клетки.",
+			  mediumPrompt:"Держись подальше от коричневого препятствия.",
+			  hardPrompt:"Попади по жёлтой цели за {ms} мс.",
+			  illegalMove:"Недопустимый ход. Выбери подсвеченную клетку.",
+			  hazard:"Ошибка! Ты попал рядом с препятствием — очко не начислено.",
+			  correct:"Верно! +1 очко. Препятствие переместилось.",
+			  menuTitle:"ИСПЫТАЙ СВОИ ВОЗМОЖНОСТИ", seconds:"30 секунд", chessMode:"Шахматные фигуры",
+			  comingSoon:"Испытания · скоро", vibrationUnavailable:"Вибрация зависит от браузера и устройства."
+			},
+          es: {
+            settings:"Ajustes", language:"Idioma", languageDescription:"Elige el idioma de la interfaz",
+            sound:"Sonido", soundDescription:"Efectos de sonido al acertar y fallar",
+            vibration:"Vibración", vibrationDescription:"Respuesta breve al acertar y fallar",
+            palette:"Paleta de colores", paletteDescription:"Colores de las casillas activas e inactivas",
+            classic:"Clásico", mint:"Menta", ocean:"Océano", sunset:"Atardecer", violet:"Violeta",
+            settingsNote:"La vibración depende del navegador y del dispositivo. Puede no estar disponible en algunos dispositivos.",
+            chessTitle:"PIEZAS DE AJEDREZ", chessSubtitle:"Elige una pieza, el tamaño del tablero y la dificultad",
+            knight:"Caballo", queen:"Dama", bishop:"Alfil", rook:"Torre", boardSize:"Tamaño del tablero",
+            easy:"Fácil", medium:"Medio", hard:"Difícil",
+            chessShowHints:"Resaltar casillas disponibles",
+            easyDescription:"Se resaltan todas las casillas a las que puedes mover.",
+            mediumDescription:"Puedes moverte a cualquier casilla disponible. Caer junto al obstáculo marrón cuenta como error y no da puntos.",
+            hardDescription:"Pulsa el objetivo resaltado antes de que desaparezca.",
+            gameDuration:"Duración de la partida (segundos)", inputNote:"Introduce solo números enteros. La duración se indica en segundos y la reacción en milisegundos.", durationRange:"La duración debe estar entre 1 y 300 segundos.", reactionRange:"El tiempo de reacción debe estar entre 1 y 3000 ms.", rulesAsideTitle:"Reglas del juego", rulesAsideText:"Consulta cómo funcionan los tres niveles de dificultad.", readRules:"Leer las reglas", rulesTitle:"Reglas del modo ajedrez", close:"Cerrar", ruleEasyTitle:"Modo fácil", ruleEasyText:"Mueve la pieza elegida a cualquier casilla resaltada. Cada movimiento legal suma un punto.", ruleMediumTitle:"Modo medio", ruleMediumText:"Muévete a una casilla disponible y evita las casillas junto al obstáculo. Caer junto a él no da puntos. El obstáculo cambia de lugar después de cada movimiento.", ruleHardTitle:"Modo difícil", ruleHardText:"Aparece una casilla objetivo en el tablero. Púlsala antes de que termine el tiempo de reacción. Cada acierto genera un nuevo objetivo. La ronda dura el tiempo que hayas elegido.",targetSpeed:"Velocidad de aparición del objetivo", startGame:"Empezar partida", backMenu:"Volver al menú",
+            makeMove:"Mueve tu pieza", chooseSquare:"Elige una casilla válida.", restart:"Reiniciar", menu:"Menú",
+            time:"Tiempo", score:"Puntos", stop:"Detener", continue:"Continuar", again:"Jugar otra vez",
+            hitStreak:"+1 por acierto", hitHint:"Pulsa las casillas claras durante 30 segundos",
+            hitGreat:"¡Genial!", miss:"Fallo: −5", timeUp:"¡Se acabó el tiempo! Puntuación final: ",
+            notStarted:"El juego aún no ha comenzado", pause:"Pausa", resumed:"¡Continuamos!",
+            chessNoMoves:"No hay movimientos disponibles. Reinicia la ronda.",
+            targetMarked:"Objetivo marcado: ¡alcánzalo en {ms} ms!",
+            chessTimeUp:"¡Se acabó el tiempo!", finalScore:"Puntuación final: ",
+            pieceInstruction:"{piece} · {difficulty}",
+            easyPrompt:"Pulsa las casillas resaltadas.",
+            mediumPrompt:"Aléjate del obstáculo marrón.",
+            hardPrompt:"Pulsa el objetivo amarillo en {ms} ms.",
+            illegalMove:"Movimiento no válido. Elige una casilla resaltada.",
+            hazard:"¡Error! Has caído junto al obstáculo: no ganas puntos.",
+            correct:"¡Correcto! +1 punto. El obstáculo se ha movido.",
+            menuTitle:"PON A PRUEBA TUS LÍMITES", seconds:"30 segundos", chessMode:"Piezas de ajedrez",
+            comingSoon:"Desafíos · próximamente", vibrationUnavailable:"La vibración depende del navegador y del dispositivo."
+          }
+        };
+        const tr = (key, vars={}) => Object.entries(vars).reduce((v,[k,val])=>v.replaceAll(`{${k}}`,val), I18N[currentLanguage][key] || I18N.en[key] || key);
+        function applyLanguage() {
+          const L=I18N[currentLanguage];
+          const set=(id,key)=>{const el=document.getElementById(id);if(el)el.textContent=L[key];};
+          set("settingsTitle","settings"); set("languageLabel","language"); set("languageDescription","languageDescription");
+          set("soundName","sound"); set("soundDescription","soundDescription"); set("vibrationName","vibration");
+          set("vibrationDescription","vibrationDescription"); set("paletteName","palette"); set("paletteDescription","paletteDescription");
+          set("paletteClassic","classic"); set("paletteMint","mint"); set("paletteOcean","ocean"); set("paletteSunset","sunset"); set("paletteViolet","violet");
+          set("settingsNote","settingsNote");
+          const descriptions={easy:L.easyDescription,medium:L.mediumDescription,hard:L.hardDescription};
+          set("chessDifficultyDescription",chessDifficulty ? descriptions[chessDifficulty] : L.easyDescription);
+          set("chessHintLabel","chessShowHints");
+          document.getElementById("chessSetup").querySelector(".chess-title").textContent=L.chessTitle;
+          document.getElementById("chessSetup").querySelector(".chess-muted").textContent=L.chessSubtitle;
+          document.querySelector('label[for="chessSize"]').textContent=L.boardSize;
+          document.querySelector('label[for="chessGameDuration"]').textContent=L.gameDuration;
+          document.querySelector('label[for="chessReactionSpeed"]').textContent=L.targetSpeed;
+          set("chessInputNote", "inputNote");
+          set("chessRulesAsideTitle", "rulesAsideTitle");
+          set("chessRulesAsideText", "rulesAsideText");
+          set("openChessRules", "readRules");
+          set("chessRulesTitle", "rulesTitle");
+          set("ruleEasyTitle", "ruleEasyTitle"); set("ruleEasyText", "ruleEasyText");
+          set("ruleMediumTitle", "ruleMediumTitle"); set("ruleMediumText", "ruleMediumText");
+          set("ruleHardTitle", "ruleHardTitle"); set("ruleHardText", "ruleHardText");
+          document.getElementById("closeChessRules").setAttribute("aria-label", L.close);
+          document.querySelectorAll("#chessPieceChoices [data-piece]").forEach(b=>b.textContent=b.dataset.piece==="N"?"♘ "+L.knight:b.dataset.piece==="Q"?"♕ "+L.queen:b.dataset.piece==="B"?"♗ "+L.bishop:"♖ "+L.rook);
+          document.querySelectorAll("#chessDifficultyChoices [data-difficulty]").forEach(b=>b.textContent=L[b.dataset.difficulty]);
+          document.getElementById("chessStart").textContent=L.startGame;
+          document.getElementById("chessSetupBack").textContent=L.backMenu;
+          document.getElementById("chessInstruction").textContent=L.makeMove;
+          document.getElementById("chessMessage").textContent=L.chooseSquare;
+          document.getElementById("chessRestart").textContent=L.restart;
+          document.getElementById("chessExit").textContent=L.menu;
+          document.querySelectorAll(".metric-label").forEach(el=>el.textContent=el.textContent==="Время"||el.textContent==="Time"||el.textContent==="Tiempo"?L.time:L.score);
+          document.getElementById("pause").textContent=L.stop;
+          document.getElementById("mobilePause").textContent=L.stop;
+          document.getElementById("menuFromGame").textContent=L.menu;
+          document.getElementById("mobileMenuFromGame").textContent=L.menu;
+          document.getElementById("streak").textContent=L.hitStreak;
+          document.getElementById("hint").textContent=L.hitHint;
+          document.getElementById("start30").textContent=L.seconds;
+          document.getElementById("startChess").textContent=L.chessMode;
+          document.querySelector(".menu-content .menu-button[disabled]").textContent=L.comingSoon;
+          document.getElementById("openSettings").setAttribute("aria-label",L.settings);
+          document.getElementById("openSettings").title=L.settings;
+          document.getElementById("closeSettings").setAttribute("aria-label",currentLanguage==="ru"?"Закрыть":currentLanguage==="es"?"Cerrar":"Close");
+          document.documentElement.lang=currentLanguage;
+        }
 
         function loadSettings() {
           try {
             const saved = JSON.parse(localStorage.getItem("enduranceSettings") || "{}");
+            currentLanguage = ["en","ru","es"].includes(saved.language) ? saved.language : "en";
             soundEnabled = !!saved.sound;
             vibrationEnabled = !!saved.vibration;
             selectedPalette = PALETTES[saved.palette] ? saved.palette : "classic";
           } catch (_) {
+            currentLanguage = "en";
             soundEnabled = false;
             vibrationEnabled = false;
             selectedPalette = "classic";
           }
+          document.getElementById("languageSelect").value=currentLanguage;
+          applyLanguage();
           soundToggle.checked = soundEnabled;
           vibrationToggle.checked = vibrationEnabled;
           applyPalette(selectedPalette);
@@ -665,6 +905,7 @@
               sound: soundEnabled,
               vibration: vibrationEnabled,
               palette: selectedPalette,
+              language: currentLanguage,
             }));
           } catch (_) {}
         }
@@ -889,13 +1130,13 @@
               active.add(next);
             }
 
-            hintEl.textContent = `+${LEVELS[streakLevel - 1].points} — отлично!`;
+            hintEl.textContent = `+${LEVELS[streakLevel - 1].points} — ${tr("hitGreat")}`;
           } else {
             score -= 5;
             playTone(180, 0.12, "triangle");
             vibrate([25, 25, 25]);
 
-            hintEl.textContent = "Промах: −5";
+            hintEl.textContent = tr("miss");
 
             shake();
           }
@@ -966,14 +1207,14 @@
 
           setTime(0);
 
-          hintEl.textContent = `Время вышло! Итоговый счёт: ${score}`;
+          hintEl.textContent = tr("timeUp")+score;
 
           active.clear();
           paint();
 
           app.classList.remove("paused");
 
-          setPauseLabel("Заново");
+          setPauseLabel(tr("again"));
         }
 
         function togglePause() {
@@ -983,7 +1224,7 @@
           }
 
           if (!startedAt && !paused) {
-            hintEl.textContent = "Игра ещё не началась";
+            hintEl.textContent = tr("notStarted");
             return;
           }
 
@@ -1004,9 +1245,9 @@
 
             app.classList.add("paused");
 
-            hintEl.textContent = "Пауза";
+            hintEl.textContent = tr("pause");
 
-            setPauseLabel("Продолжить");
+            setPauseLabel(tr("continue"));
           } else {
             const now = performance.now();
             if (lastSuccessfulHit > 0 && pauseStartedAt > 0) {
@@ -1021,9 +1262,9 @@
 
             app.classList.remove("paused");
 
-            hintEl.textContent = "Продолжаем!";
+            hintEl.textContent = tr("resumed");
 
-            setPauseLabel("Остановить");
+            setPauseLabel(tr("stop"));
           }
         }
 
@@ -1059,11 +1300,11 @@
 
           paint();
 
-          hintEl.textContent = "Попади по светлым квадратам за 30 секунд";
+          hintEl.textContent = tr("hitHint");
 
           app.classList.remove("paused", "shake");
 
-          setPauseLabel("Остановить");
+          setPauseLabel(tr("stop"));
         }
 
         pauseBtn.addEventListener("click", togglePause);
@@ -1080,6 +1321,11 @@
         });
         settingsBackdrop.addEventListener("click", (event) => {
           if (event.target === settingsBackdrop) settingsBackdrop.hidden = true;
+        });
+        document.getElementById("languageSelect").addEventListener("change", e => {
+          currentLanguage=e.target.value;
+          applyLanguage();
+          saveSettings();
         });
         soundToggle.addEventListener("change", () => {
           soundEnabled = soundToggle.checked;
@@ -1121,16 +1367,22 @@
         const chessMessage = document.getElementById("chessMessage");
         const chessInstruction = document.getElementById("chessInstruction");
         const chessDescriptions = {
-          easy: "Подсвечиваются все клетки, на которые можно сходить.",
-          medium: "Можно ходить на любые доступные клетки. Попадание рядом с коричневой клеткой — ошибка без очка.",
-          hard: "Нужно успеть нажать отмеченную цель за 200 миллисекунд."
+          easy: "easyDescription",
+          medium: "mediumDescription",
+          hard: "hardDescription"
         };
         let chessPiece = "N", chessDifficulty = "easy", chessN = 5;
+        let chessShowHints = true;
+        let chessReactionMs = 500, chessGameDurationSec = 30;
         let chessPos = {r:3,c:3}, chessObstacle = null, chessTarget = null;
         let chessScore = 0, chessRemaining = 30000, chessLastTick = 0;
         let chessTimerId = null, chessTargetTimer = null, chessRunning = false;
 
         const chessGlyph = {N:"♘",Q:"♕",B:"♗",R:"♖"};
+        document.getElementById("chessHintToggle").addEventListener("change", e => {
+          chessShowHints = e.target.checked;
+          if (chessRunning) chessRender();
+        });
         document.getElementById("startChess").addEventListener("click", () => {
           menuScreen.hidden = true; app.hidden = true; chessSetup.hidden = false;
         });
@@ -1146,7 +1398,10 @@
           const b=e.target.closest("[data-difficulty]"); if(!b)return;
           chessDifficulty=b.dataset.difficulty;
           document.querySelectorAll("#chessDifficultyChoices [data-difficulty]").forEach(x=>x.classList.toggle("selected",x===b));
-          document.getElementById("chessDifficultyDescription").textContent=chessDescriptions[chessDifficulty];
+          document.getElementById("chessDifficultyDescription").textContent=tr(chessDescriptions[chessDifficulty]);
+          document.getElementById("chessHardSettings").hidden=chessDifficulty!=="hard";
+          // Подсветка ходов имеет смысл только в Лёгком и Среднем: в Тяжёлом показывается цель, а не ходы.
+          document.getElementById("chessHintRow").hidden=chessDifficulty==="hard";
         });
 
         function chessInside(r,c){return r>=0&&c>=0&&r<chessN&&c<chessN;}
@@ -1167,7 +1422,9 @@
               }
             });
           }
-          return out;
+          // В среднем режиме препятствие занимает клетку и не может быть целью хода.
+          return out.filter(p => !(chessDifficulty === "medium" && chessObstacle &&
+            p.r === chessObstacle.r && p.c === chessObstacle.c));
         }
         function chessIsHazardCell(r,c){
           return chessDifficulty==="medium" && chessObstacle &&
@@ -1181,25 +1438,64 @@
           return choices[Math.floor(Math.random()*choices.length)];
         }
         function chessPlaceObstacle(){
-          for(let tries=0;tries<100;tries++){
-            const candidate=chessRandomCell([chessPos]);
-            chessObstacle=candidate;
-            if(chessMoves().length) return;
+          // Считаем ходы без учёта текущего препятствия — это "чистый" список клеток фигуры.
+          const savedObstacle = chessObstacle;
+          chessObstacle = null;
+          const moves = chessMoves();
+          chessObstacle = savedObstacle;
+
+          if (!moves.length) { chessObstacle = null; return; }
+
+          // Кандидат годится, если он не перекрывает ВСЕ ходы фигуры (иначе идти некуда).
+          // Из годных кандидатов предпочитаем те, что накрывают минимум 2 хода —
+          // но если фигура зажата (например, конь в углу — у него всего 2 хода),
+          // такого кандидата может не быть в принципе, и тогда берём с покрытием 1,
+          // лишь бы путь отхода остался. Без этой "лесенки" препятствие просто
+          // пропадало бы каждый раз, когда ходов меньше 4.
+          const byCoverage = new Map(); // covered -> [{r,c}, ...]
+          for (let r = 0; r < chessN; r++) {
+            for (let c = 0; c < chessN; c++) {
+              if (r === chessPos.r && c === chessPos.c) continue;
+              const covered = moves.filter(
+                m => Math.max(Math.abs(m.r - r), Math.abs(m.c - c)) <= 1
+              ).length;
+              if (covered >= 1 && covered < moves.length) {
+                if (!byCoverage.has(covered)) byCoverage.set(covered, []);
+                byCoverage.get(covered).push({ r, c });
+              }
+            }
           }
-          chessObstacle=null;
+
+          let candidates = [];
+          for (const [covered, cells] of byCoverage) {
+            if (covered >= 2) candidates.push(...cells);
+          }
+          if (!candidates.length) candidates = byCoverage.get(1) || [];
+
+          chessObstacle = candidates.length
+            ? candidates[Math.floor(Math.random() * candidates.length)]
+            : null; // при 1 ходе фигуре препятствие ставить некуда в принципе
         }
         function chessRender(){
-          chessBoard.style.gridTemplateColumns="repeat(4,minmax(0,1fr))";
+          chessBoard.style.gridTemplateColumns=`repeat(${chessN},minmax(0,1fr))`;
+          chessBoard.style.gridTemplateRows=`repeat(${chessN},minmax(0,1fr))`;
           chessBoard.innerHTML="";
-          const moves=chessMoves();
-          for(let r=0;r<4;r++)for(let c=0;c<4;c++){
+          // Подсветку в Лёгком и Среднем можно включить и выключить отдельным переключателем.
+          // В Тяжёлом подсветки ходов нет в принципе — там показывается сама цель.
+          const moves = (chessDifficulty !== "hard" && chessShowHints) ? chessMoves() : [];
+          for(let r=0;r<chessN;r++)for(let c=0;c<chessN;c++){
             const b=document.createElement("button");
             b.type="button";
+            // Монотонные клетки, как в обычном режиме 30 сек.
             b.className="chess-cell normal";
             b.dataset.r=r; b.dataset.c=c;
             if(chessObstacle&&r===chessObstacle.r&&c===chessObstacle.c)b.classList.add("obstacle");
             if(r===chessPos.r&&c===chessPos.c){b.classList.add("piece");b.textContent=chessGlyph[chessPiece];}
-            if(chessDifficulty==="easy"&&moves.some(p=>p.r===r&&p.c===c))b.classList.add("active");
+            if (moves.some(p => p.r === r && p.c === c)) {
+              // В среднем режиме, если подсказки включены, отдельно показываем
+              // клетки рядом с препятствием (там ход не даёт очков).
+              b.classList.add(chessDifficulty === "medium" && chessIsHazardCell(r, c) ? "hazard" : "active");
+            }
             if(chessDifficulty==="hard"&&chessTarget&&r===chessTarget.r&&c===chessTarget.c)b.classList.add("target");
             chessBoard.appendChild(b);
           }
@@ -1208,36 +1504,58 @@
         function chessChooseTarget(){
           chessClearTargetTimer();
           const moves=chessMoves();
-          if(!moves.length){chessMessage.textContent="Нет доступных ходов. Перезапусти раунд.";chessTarget=null;chessRender();return;}
+          if(!moves.length){chessMessage.textContent=tr("chessNoMoves");chessTarget=null;chessRender();return;}
           chessTarget=moves[Math.floor(Math.random()*moves.length)];
           chessRender();
-          chessMessage.textContent="Цель отмечена — успей за 200 мс!";
+          chessMessage.textContent=tr("targetMarked",{ms:chessReactionMs});
           chessTargetTimer=setTimeout(()=>{
             if(!chessRunning||chessDifficulty!=="hard")return;
             chessChooseTarget();
-          },200);
+          },chessReactionMs);
         }
         function chessUpdateStats(){
-          chessTimer.textContent="00:"+String(Math.ceil(chessRemaining/1000)).padStart(2,"0");
-          chessScoreEl.textContent="Очки: "+chessScore;
+          const totalSeconds = Math.ceil(chessRemaining / 1000);
+          const minutes = Math.floor(totalSeconds / 60);
+          const seconds = totalSeconds % 60;
+          chessTimer.textContent = String(minutes).padStart(2,"0") + ":" + String(seconds).padStart(2,"0");
+          chessScoreEl.textContent=tr("score")+": "+chessScore;
         }
         function chessFinish(){
           chessRunning=false; chessClearTargetTimer();
           if(chessTimerId!==null)clearInterval(chessTimerId);
           chessTimerId=null;
           chessRemaining=0; chessUpdateStats();
-          chessInstruction.textContent="Время вышло!";
-          chessMessage.textContent=`Итоговый счёт: ${chessScore}`;
+          chessInstruction.textContent=tr("chessTimeUp");
+          chessMessage.textContent=tr("finalScore")+chessScore;
+        }
+        function chessReadHardSettings(){
+          const durationInput=document.getElementById("chessGameDuration");
+          const reactionInput=document.getElementById("chessReactionSpeed");
+          const durationText=durationInput.value.trim();
+          const reactionText=reactionInput.value.trim();
+          const duration=Number(durationText);
+          const reaction=Number(reactionText);
+          durationInput.setCustomValidity(""); reactionInput.setCustomValidity("");
+          if(!/^\d+$/.test(durationText)||duration<1||duration>300){
+            durationInput.setCustomValidity(tr("durationRange")); durationInput.reportValidity(); return false;
+          }
+          if(!/^\d+$/.test(reactionText)||reaction<1||reaction>3000){
+            reactionInput.setCustomValidity(tr("reactionRange")); reactionInput.reportValidity(); return false;
+          }
+          chessGameDurationSec=duration; chessReactionMs=reaction; return true;
         }
         function chessStart(){
-          chessN=4;
-          chessPos={r:1,c:1};
-          chessObstacle=null; chessTarget=null; chessScore=0; chessRemaining=30000;
+          chessRunning=false;
+          chessN=Number(document.getElementById("chessSize").value);
+          if(chessDifficulty==="hard"&&!chessReadHardSettings())return;
+          chessPos={r:Math.floor(chessN/2),c:Math.floor(chessN/2)};
+          chessObstacle=null; chessTarget=null; chessScore=0;
+          chessRemaining=(chessDifficulty==="hard"?chessGameDurationSec:30)*1000;
           chessSetup.hidden=true; chessGame.hidden=false; app.hidden=true;
           chessRunning=true;
           if(chessDifficulty==="medium")chessPlaceObstacle();
-          chessInstruction.textContent=`${({N:"Конь",Q:"Ферзь",B:"Слон",R:"Ладья"})[chessPiece]} · ${({easy:"Лёгкий",medium:"Средний",hard:"Тяжёлый"})[chessDifficulty]}`;
-          chessMessage.textContent=chessDifficulty==="easy"?"Нажимай на подсвеченные клетки.":chessDifficulty==="medium"?"Не подходи к коричневому препятствию.":"Попади по жёлтой цели за 200 мс.";
+          chessInstruction.textContent=tr("pieceInstruction",{piece:({N:tr("knight"),Q:tr("queen"),B:tr("bishop"),R:tr("rook")})[chessPiece],difficulty:tr(chessDifficulty)});
+          chessMessage.textContent=chessDifficulty==="easy"?tr("easyPrompt"):chessDifficulty==="medium"?tr("mediumPrompt"):tr("hardPrompt",{ms:chessReactionMs});
           chessUpdateStats(); chessRender();
           chessLastTick=performance.now();
           chessTimerId=setInterval(()=>{
@@ -1247,31 +1565,81 @@
           if(chessDifficulty==="hard")chessChooseTarget();
         }
         function chessRestart(){chessClearTargetTimer();if(chessTimerId!==null)clearInterval(chessTimerId);chessStart();}
+        ["chessGameDuration","chessReactionSpeed"].forEach(id=>{
+          const input=document.getElementById(id);
+          input.addEventListener("input",()=>{input.value=input.value.replace(/\D/g,"");input.setCustomValidity("");});
+        });
+        const chessRulesBackdrop=document.getElementById("chessRulesBackdrop");
+        document.getElementById("openChessRules").addEventListener("click",()=>{chessRulesBackdrop.hidden=false;});
+        document.getElementById("closeChessRules").addEventListener("click",()=>{chessRulesBackdrop.hidden=true;});
+        chessRulesBackdrop.addEventListener("click",e=>{if(e.target===chessRulesBackdrop)chessRulesBackdrop.hidden=true;});
         document.getElementById("chessStart").addEventListener("click",chessStart);
         document.getElementById("chessRestart").addEventListener("click",chessRestart);
         document.getElementById("chessExit").addEventListener("click",()=>{
           chessRunning=false;chessClearTargetTimer();if(chessTimerId!==null)clearInterval(chessTimerId);
           chessTimerId=null;chessGame.hidden=true;menuScreen.hidden=false;
         });
-        chessBoard.addEventListener("click",e=>{
-          const cell=e.target.closest(".chess-cell");if(!cell||!chessRunning)return;
-          const r=Number(cell.dataset.r),c=Number(cell.dataset.c);
+        function chessHandleCell(r,c){
+          if(!chessRunning)return;
+
           if(chessDifficulty==="hard"){
             if(chessTarget&&r===chessTarget.r&&c===chessTarget.c){
-              chessClearTargetTimer();chessPos={r,c};chessScore++;chessUpdateStats();chessChooseTarget();
+              chessClearTargetTimer();
+              chessPos={r,c};
+              chessScore++;
+              chessUpdateStats();
+              chessChooseTarget();
             }
             return;
           }
+
           const legal=chessMoves().some(p=>p.r===r&&p.c===c);
-          if(!legal){if(chessDifficulty==="easy")chessMessage.textContent="Это не легальный ход. Выбери подсвеченную клетку.";return;}
+          if(!legal){
+            if(chessDifficulty==="easy")chessMessage.textContent=tr("illegalMove");
+            return;
+          }
+
           const hazard=chessIsHazardCell(r,c);
           chessPos={r,c};
           if(!hazard)chessScore++;
           if(chessDifficulty==="medium")chessPlaceObstacle();
-          chessUpdateStats();chessRender();
+          chessUpdateStats();
+          chessRender();
           if(chessDifficulty==="medium")chessMessage.textContent=hazard
-            ?"Ошибка! Ты попал рядом с препятствием — очко не начислено."
-            :"Верно! +1 очко. Препятствие переместилось.";
+            ?tr("hazard")
+            :tr("correct");
+        }
+
+        // Как и в основной игре: единый pointerdown на всю сетку.
+        // Это одинаково обрабатывает мышь, тач и быстрые последовательные нажатия.
+        const chessQueue=[];
+        let chessDraining=false;
+        function chessDrainQueue(){
+          if(chessDraining)return;
+          chessDraining=true;
+          while(chessQueue.length){
+            const move=chessQueue.shift();
+            chessHandleCell(move.r,move.c);
+          }
+          chessDraining=false;
+        }
+
+        chessBoard.addEventListener("pointerdown",e=>{
+          if(e.pointerType==="mouse"&&e.button!==0)return;
+          const cell=e.target.closest(".chess-cell");
+          if(!cell||!chessBoard.contains(cell))return;
+          e.preventDefault();
+          chessQueue.push({r:Number(cell.dataset.r),c:Number(cell.dataset.c)});
+          chessDrainQueue();
+        },{passive:false});
+
+        // Сохраняем поддержку клавиатуры, не дублируя обычные мышиные клики.
+        chessBoard.addEventListener("click",e=>{
+          if(e.detail!==0)return;
+          const cell=e.target.closest(".chess-cell");
+          if(!cell||!chessBoard.contains(cell))return;
+          chessQueue.push({r:Number(cell.dataset.r),c:Number(cell.dataset.c)});
+          chessDrainQueue();
         });
 
 
